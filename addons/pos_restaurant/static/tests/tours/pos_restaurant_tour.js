@@ -28,7 +28,7 @@ function checkOrderChanges(expected_changes) {
             )}`,
             trigger: ".pos", // dummy trigger
             run: function () {
-                const orderChanges = window.posmodel.getOrderChanges();
+                const orderChanges = window.posmodel.getOrder().orderChanges;
                 const orderChangesKeys = Object.keys(orderChanges.orderlines);
                 const orderChangesNbr = orderChangesKeys.length;
                 // Quick check for lenght
@@ -40,10 +40,21 @@ function checkOrderChanges(expected_changes) {
                 for (const expected_change of expected_changes) {
                     const order_change_line = orderChangesKeys.find((key) => {
                         const change = orderChanges.orderlines[key];
-                        return (
-                            change.name === expected_change.name &&
-                            change.quantity === expected_change.quantity
-                        );
+                        const basicNameMatches = change.basic_name === expected_change.name;
+                        const quantityMatches = change.quantity === expected_change.quantity;
+
+                        let attributesMatch = true;
+                        if (expected_change.attribute_value_names) {
+                            const actual = change.attribute_value_names || [];
+
+                            const expected = expected_change.attribute_value_names;
+
+                            attributesMatch =
+                                expected.length === actual.length &&
+                                expected.every((attr) => actual.includes(attr));
+                        }
+
+                        return basicNameMatches && quantityMatches && attributesMatch;
                     });
                     if (order_change_line === undefined) {
                         console.error(
@@ -121,7 +132,9 @@ registry.category("web_tour.tours").add("pos_restaurant_sync", {
                 content: "validate the variant dialog (with default values)",
             },
             ProductScreen.selectedOrderlineHas("Desk Organizer"),
-            checkOrderChanges([{ name: "Desk Organizer (S, Leather)", quantity: 1 }]),
+            checkOrderChanges([
+                { name: "Desk Organizer", quantity: 1, attribute_value_names: ["S", "Leather"] },
+            ]),
             ProductScreen.clickOrderButton(),
             {
                 ...Dialog.confirm(),
