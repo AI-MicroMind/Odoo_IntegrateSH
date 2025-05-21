@@ -16,6 +16,11 @@ patch(DataServiceOptions.prototype, {
         return [...super.cascadeDeleteModels, "restaurant.order.course"];
     },
     get dynamicModels() {
-        return [...super.dynamicModels, "restaurant.order.course"];
+        return [
+            ...super.dynamicModels,
+            "restaurant.order.course",
+            "pos.prep.order",
+            "pos.prep.line",
+        ];
     },
 });
