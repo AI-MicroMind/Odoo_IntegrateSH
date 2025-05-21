@@ -1111,12 +1111,16 @@ class PurchaseOrder(models.Model):
             params=params
         )
         if seller:
-            price = seller.price_discounted
+            price = seller.price
             if seller.currency_id != self.currency_id:
-                price = seller.currency_id._convert(seller.price_discounted, self.currency_id)
+                price = seller.currency_id._convert(price, self.currency_id)
             product_infos.update(
                 price=price,
                 min_qty=seller.min_qty,
+                uom={
+                    'display_name': seller.product_uom_id.display_name,
+                    'id': seller.product_uom_id.id,
+                },
             )
 
         return product_infos
@@ -1183,6 +1187,29 @@ class PurchaseOrder(models.Model):
         for line, date in updated_dates:
             line._update_date_planned(date)
 
+    def _update_order_line_uom(self, product_id, quantity, **kwargs):
+        """ Update purchase order line information for a given product or create
+        a new one if none exists yet.
+        :param int product_id: The product, as a `product.product` id.
+        :return: The unit price of the product, based on the pricelist of the
+                 purchase order and the quantity selected.
+        :rtype: float
+        """
+        self.ensure_one()
+        pol = self.order_line.filtered(lambda line: line.product_id.id == product_id)
+        product = self.env['product.product'].browse(product_id)
+        uom = product.uom_id
+        if len(pol) == 1:
+            uom = pol.product_uom_id
+        else:
+            seller = product._select_seller(
+                partner_id=self.partner_id,
+                quantity=1,
+                date=self.date_order.date() if self.date_order else fields.Date.context_today(self)
+            )
+            uom = seller.product_uom_id if seller else uom
+        return {'id': uom.id, 'display_name': uom.display_name}
+
     def _update_order_line_info(self, product_id, quantity, **kwargs):
         """ Update purchase order line information for a given product or create
         a new one if none exists yet.
@@ -1192,6 +1219,7 @@ class PurchaseOrder(models.Model):
         :rtype: float
         """
         self.ensure_one()
+        price_unit = False
         pol = self.order_line.filtered(lambda line: line.product_id.id == product_id)
         if pol:
             if quantity != 0:
@@ -1211,15 +1239,18 @@ class PurchaseOrder(models.Model):
             })
             seller = pol.product_id._select_seller(
                 partner_id=pol.partner_id,
-                quantity=pol.product_qty,
+                quantity=pol.product_qty or 1,
                 date=pol.order_id.date_order and pol.order_id.date_order.date() or fields.Date.context_today(pol),
                 uom_id=pol.product_uom_id)
             if seller:
-                price = seller.price_discounted
-                if seller.currency_id != self.currency_id:
-                    price = seller.currency_id._convert(seller.price_discounted, self.currency_id)
                 # Fix the PO line's price on the seller's one.
+                price = seller.price
+                if seller.currency_id != self.currency_id:
+                    price = seller.currency_id._convert(price, self.currency_id)
                 pol.price_unit = price
+                pol.discount = seller.discount
+            elif price_unit:
+                pol.price_unit = price_unit
         return pol.price_unit_discounted
 
     def _create_update_date_activity(self, updated_dates):
