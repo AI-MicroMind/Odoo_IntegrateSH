@@ -73,3 +73,11 @@ class WebsiteBackend(http.Controller):
             'nbInstalled': total_features - len(features_not_installed)
         }
         return features_info
+
+    @http.route('/website/set_default_social_image', type='jsonrpc', auth='user')
+    def set_default_social_image(self, img_url):
+        website = request.env['website'].get_current_website()
+        if not website or not website.exists():
+            return {'error': 'Website not found'}
+        website.social_default_image_src = img_url
+        return True
