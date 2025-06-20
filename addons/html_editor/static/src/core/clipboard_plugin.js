@@ -569,7 +569,10 @@ export class ClipboardPlugin extends Plugin {
                     attribute.name === "style"
                 ) {
                     node.removeAttribute(attribute.name);
-                    if (["SPAN", "FONT"].includes(node.tagName)) {
+                    if (
+                        !(node.classList.length && [...node.classList].every(this.isWhitelisted)) &&
+                        ["SPAN", "FONT"].includes(node.tagName)
+                    ) {
                         for (const unwrappedNode of unwrapContents(node)) {
                             this.cleanForPaste(unwrappedNode);
                         }
