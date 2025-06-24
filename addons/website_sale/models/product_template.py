@@ -641,12 +641,24 @@ class ProductTemplate(models.Model):
                     website=website,
                 )
 
-        combination_info.update({
-            'prevent_zero_price_sale': website.prevent_zero_price_sale and float_is_zero(
-                combination_info['price'],
-                precision_rounding=currency.rounding,
-            ),
+        is_zero_price = float_is_zero(
+            combination_info['price'],
+            precision_rounding=currency.rounding
+        )
 
+        prevent_zero_price_sale = (
+            website.prevent_zero_price_sale
+            and (
+                (not website.prevent_sale_by_categories and is_zero_price)
+                or bool(self.public_categ_ids.filtered_domain([
+                    ('id', 'child_of', website.prevent_sale_by_categories.mapped('id')),
+                ]))
+            )
+        )
+
+        combination_info.update({
+            'prevent_zero_price_sale': prevent_zero_price_sale,
+            'hide_price': prevent_zero_price_sale and is_zero_price,
             # additional info to simplify overrides
             'currency': currency,  # displayed currency
             'date': date,
@@ -663,9 +675,8 @@ class ProductTemplate(models.Model):
                 'base_unit_price': product_or_template._get_base_unit_price(price_per_product_uom),
             })
 
-        if combination_info['prevent_zero_price_sale']:
-            # If price is zero and prevent_zero_price_sale is enabled we don't want to send any
-            # price information regarding the product
+        if combination_info['hide_price']:
+            # If hide_price is True, do not send any price information
             combination_info['compare_list_price'] = 0
 
         return combination_info

@@ -334,20 +334,27 @@ const VariantMixin = {
         const quantity = $parent.find('.css_quantity');
         const product_unavailable = $parent.find('#product_unavailable');
         if (combination.prevent_zero_price_sale) {
-            productPrice.removeClass('d-inline-block').addClass('d-none');
             quantity.removeClass('d-inline-flex').addClass('d-none');
             addToCart.removeClass('d-inline-flex').addClass('d-none');
             contactUsButton.removeClass('d-none').addClass('d-flex');
             product_unavailable.removeClass('d-none').addClass('d-flex');
         } else {
-            productPrice.removeClass('d-none').addClass('d-inline-block');
-            quantity.removeClass('d-none').addClass('d-inline-flex');
-            addToCart.removeClass('d-none').addClass('d-inline-flex');
-            contactUsButton.removeClass('d-flex').addClass('d-none');
-            product_unavailable.removeClass('d-flex').addClass('d-none');
+            quantity.toggleClass('d-none', false).toggleClass('d-inline-flex', true);
+            addToCart.toggleClass('d-none', false).toggleClass('d-inline-flex', true);
+            contactUsButton.toggleClass('d-flex', false).toggleClass('d-none', true);
         }
+
+        productPrice.toggleClass('d-none', !!combination.hide_price)
+                    .toggleClass('d-inline-block', !combination.hide_price);
+        product_unavailable.toggleClass('d-flex', !!(combination.hide_price))
+                           .toggleClass('d-none', !(combination.hide_price));
         const url = contactUsButton.find('a').attr('data-url');
         contactUsButton.find('a').attr('href', `${url}?subject=${combination.display_name}`);
+        const priceRow = $parent[0].querySelector('#o_price_boxed_row');
+        if (priceRow) {
+            priceRow.classList.toggle('d-none', !!combination.hide_price);
+        }
+
 
         const self = this;
         const $price = $parent.find(".oe_price:first .oe_currency_value");
