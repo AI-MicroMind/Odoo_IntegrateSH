@@ -10,12 +10,13 @@ from odoo.tools.image import image_data_uri
 from odoo.tools.translate import _
 
 from odoo.addons.payment import utils as payment_utils
+from odoo.addons.payment.controllers.portal import PaymentPortal
 from odoo.addons.sale.controllers.portal import CustomerPortal
 from odoo.addons.website_sale.controllers.main import WebsiteSale
-from odoo.addons.website_sale.controllers.checkout import Checkout
+from odoo.addons.website_sale.controllers.checkout_validation import CheckoutValidation
 
 
-class Cart(Checkout):
+class Cart(PaymentPortal, CheckoutValidation):
 
     @route(route='/shop/cart', type='http', auth='public', website=True, sitemap=False)
     def cart(self, id=None, access_token=None, revive_method='', **post):
@@ -29,9 +30,10 @@ class Cart(Checkout):
         :return: The rendered cart page.
         :rtype: str
         """
-        order_sudo = request.cart
-        if redirection := self._chec_cart(order_sudo):
+        if redirection := self._check_checkout_step_access():
             return redirection
+
+        order_sudo = request.cart
 
         values = {}
         if id and access_token:
@@ -310,7 +312,8 @@ class Cart(Checkout):
         values.update(self._get_cart_update_values(order_sudo))
         return values
 
-    def _get_cart_update_values(self, order_sudo):
+    @staticmethod
+    def _get_cart_update_values(order_sudo):
         IrUiView = request.env['ir.ui.view']
 
         return {
@@ -339,7 +342,7 @@ class Cart(Checkout):
                     'website_sale_order': order_sudo,
                     **self._prepare_order_history(),
                 }
-            )
+            ),
         }
 
     def _prepare_order_history(self):
@@ -537,19 +540,19 @@ class Cart(Checkout):
     # === CHECK METHODS === #
 
     def _check_checkout_step(self, step_href, order_sudo):
-        if step_href == '/shop/cart' and (redirection := self._check_cart_ready(order_sudo)):
+        if step_href == '/shop/cart' and (redirection := self._check_cart_step_ready(order_sudo)):
             return redirection
         return super()._check_checkout_step(step_href, order_sudo)
 
-    def _check_cart_ready(self, order_sudo):
+    def _check_cart_step_ready(self, order_sudo):
         if not order_sudo or order_sudo.state != 'draft':
             request.session['sale_order_id'] = None
             request.session['sale_transaction_id'] = None
             return request.redirect('/shop')
 
-        if not order_sudo._is_cart_ready_for_checkout():
-            return request.redirect('/shop/cart')
-
         # Check that public orders are allowed.
         if request.env.user._is_public() and request.website.account_on_checkout == 'mandatory':
             return request.redirect_query('/web/login', {'redirect': request.httprequest.full_path})
+
+        if not order_sudo._is_cart_ready_for_checkout():
+            return request.redirect('/shop/cart')
