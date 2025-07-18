@@ -313,6 +313,11 @@ class Cart(PaymentPortal):
 
     @staticmethod
     def _get_cart_update_values(order_sudo):
+        """Construct the values needed to update the UI after a cart update.
+
+        :param sale.order order_sudo: The current cart order.
+        :rtype: dict
+        """
         IrUiView = request.env['ir.ui.view']
 
         return {
@@ -332,9 +337,7 @@ class Cart(PaymentPortal):
                 }
             ),
             'website_sale.total': IrUiView._render_template(
-                'website_sale.total', {
-                    'website_sale_order': order_sudo,
-                }
+                'website_sale.total', {'website_sale_order': order_sudo}
             ),
             'website_sale.quick_reorder_history': IrUiView._render_template(
                 'website_sale.quick_reorder_history', {
