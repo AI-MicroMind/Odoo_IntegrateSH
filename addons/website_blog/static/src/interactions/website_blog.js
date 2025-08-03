@@ -20,7 +20,6 @@ export class WebsiteBlog extends Interaction {
         },
         ".o_sticky_reactive": {
             "t-att-style": () => ({
-                "opacity": "1",
                 "top": `${this.position || this.defaultPosition}px`,
             }),
         }

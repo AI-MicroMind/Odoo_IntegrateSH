@@ -9,7 +9,8 @@
     <t t-set="wblog_all_title_string">All Blogs</t>
 
     <div class="container">
-        <div t-attf-class="position-relative z-1 d-flex gap-2 mt-4 flex-nowrap #{additionnal_classes}">
+        <h1 t-if="not website.is_view_active('website_blog.opt_blog_cover_post')" class="h4 mt-4 mb-3">Blog</h1>
+        <div t-attf-class="position-relative z-1 d-flex align-items-center gap-2 flex-nowrap #{additionnal_classes}">
             <!-- Desktop -->
             <ul t-if="len(blogs) > 1" class="o_wblog_category list-unstyled d-none d-lg-flex flex-wrap gap-2 mb-0">
                 <li>

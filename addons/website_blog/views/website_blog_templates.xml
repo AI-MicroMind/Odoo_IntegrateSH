@@ -105,14 +105,14 @@ list of filtered posts (by date or tag).
                     <div t-att-class="'col-md-7' if (not opt_blog_list_view and not opt_blog_sidebar_show) else 'col-md-6'">
                         <div class="container position-relative h-100 d-flex flex-column justify-content-around pt-1 pb-2">
                             <div t-attf-class="o_wblog_post_title">
-                                <span t-field="blog.name" class="h1 d-block" placeholder="Blog's Title"/>
-                                <div t-field="blog.subtitle" class="h4" placeholder="Subtitle"/>
+                                <h1 t-field="blog.name" placeholder="Blog's Title"/>
+                                <p t-field="blog.subtitle" class="h4 lead" placeholder="Subtitle"/>
                             </div>
                         </div>
                     </div>
                 </t>
                 <t t-else="">
-                    <div class="h1 o_not_editable" style="text-align:center;">Our Latest Posts</div>
+                    <h1 class="h1 o_not_editable" style="text-align:center;">Our Latest Posts</h1>
                 </t>
                 <div class="col-12 mt-3"> <hr/> </div>
             </div>
