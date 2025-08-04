@@ -510,8 +510,13 @@ class Many2one(_Relational):
         and return the joined table's corresponding model and alias.
         """
         comodel = model.env[self.comodel_name]
-        coalias = query.make_alias(alias, self.name)
-        query.add_join('LEFT JOIN', coalias, comodel._table, SQL(
+        if self.inherited or self.compute_sudo or model.env.su:
+            coalias = query.make_alias(alias, self.name)
+            cotable = comodel._table
+        else:
+            coalias = query.make_alias(alias, f'{self.name}_u{model.env.uid}')
+            cotable = comodel._search(Domain.TRUE, active_test=False).subselect(SQL('%s.*', SQL.identifier(comodel._table)))
+        query.add_join('LEFT JOIN', coalias, cotable, SQL(
             "%s = %s",
             model._field_to_sql(alias, self.name, query),
             SQL.identifier(coalias, 'id'),
