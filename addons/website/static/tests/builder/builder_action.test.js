@@ -142,7 +142,7 @@ describe("HTML builder tests", () => {
             selector: ".s_test",
             template: xml`<BuilderButton action="'testAction'">Click</BuilderButton>`,
         });
-        await setupHTMLBuilder(`<section class="s_test">Test</section>`);
+        await setupHTMLBuilder(xml`<section class="s_test">Test</section>`);
         await contains(":iframe .s_test").click();
         await contains("[data-action-id='testAction']").click();
         expect("[data-action-id='testAction']").toHaveClass("active");
@@ -157,7 +157,7 @@ describe("HTML builder tests", () => {
             selector: ".s_test",
             template: xml`<BuilderButton action="'testAction'" classAction="'custom-class'">Click</BuilderButton>`,
         });
-        await setupHTMLBuilder(`<section class="s_test">Test</section>`);
+        await setupHTMLBuilder(xml`<section class="s_test">Test</section>`);
         await contains(":iframe .s_test").click();
         await contains("[data-action-id='testAction']").click();
         expect("[data-action-id='testAction']").toHaveClass("active");
@@ -196,7 +196,7 @@ describe("HTML builder tests", () => {
             OptionComponent: TestOption,
             selector: ".test-options-target",
         });
-        await setupHTMLBuilder(`<section class="test-options-target">Homepage</section>`);
+        await setupHTMLBuilder(xml`<section class="test-options-target">Homepage</section>`);
         await contains(":iframe .test-options-target").click();
         expect.verifySteps(["prepare"]);
         prepareDeferred = new Deferred();
@@ -214,7 +214,7 @@ describe("HTML builder tests", () => {
             selector: ".s_test",
             template: xml`<BuilderButton dataAttributeAction="'customerOrderIds'" dataAttributeActionValue="[100, 200]">Click</BuilderButton>`,
         });
-        await setupHTMLBuilder(`<section class="s_test">Test</section>`);
+        await setupHTMLBuilder(xml`<section class="s_test">Test</section>`);
         await contains(":iframe .s_test").click();
         await contains(".we-bg-options-container button:contains('Click')").click();
         expect(".we-bg-options-container button:contains('Click')").toHaveClass("active");
@@ -253,7 +253,7 @@ describe("HTML builder tests", () => {
                 selector: ".test-options-target",
                 template: xml`<BuilderButton action="'isPreviewing'" actionValue="true">Toggle</BuilderButton>`,
             });
-            await setupHTMLBuilder(`<section class="test-options-target">Homepage</section>`);
+            await setupHTMLBuilder(xml`<section class="test-options-target">Homepage</section>`);
             await contains(":iframe .test-options-target").click();
 
             // apply
@@ -273,7 +273,7 @@ describe("HTML builder tests", () => {
                 selector: ".test-options-target",
                 template: xml`<BuilderTextInput action="'isPreviewing'"/>`,
             });
-            await setupHTMLBuilder(`<section class="test-options-target">Homepage</section>`);
+            await setupHTMLBuilder(xml`<section class="test-options-target">Homepage</section>`);
             await contains(":iframe .test-options-target").click();
 
             // apply
@@ -332,7 +332,7 @@ describe("HTML builder tests", () => {
             selector: ".test-options-target",
             template: xml`<BuilderButton action="'testReload'">Click</BuilderButton>`,
         });
-        await setupHTMLBuilder(`<section class="test-options-target">Test</section>`);
+        await setupHTMLBuilder(xml`<section class="test-options-target">Test</section>`);
         await contains(":iframe .test-options-target").click();
 
         // Apply

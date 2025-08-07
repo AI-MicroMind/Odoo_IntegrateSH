@@ -240,7 +240,7 @@ describe("HTML builder tests", () => {
             selector: ".test-options-target",
             template: xml`<BuilderRow label="'Supercalifragilisticexpalidocious'">Palais chatouille</BuilderRow>`,
         });
-        await setupHTMLBuilder(`<div class="test-options-target">b</div>`);
+        await setupHTMLBuilder(xml`<div class="test-options-target">b</div>`);
         await contains(":iframe .test-options-target").click();
         const label = queryOne("[data-label='Supercalifragilisticexpalidocious'] .text-truncate");
         expect(label.scrollWidth).toBeGreaterThan(label.clientWidth); // the text is longer than the available width.
