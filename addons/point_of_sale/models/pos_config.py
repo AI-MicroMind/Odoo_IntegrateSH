@@ -252,7 +252,7 @@ class PosConfig(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        return [('id', '=', data['pos.session'][0]['config_id'])]
+        return [('id', '=', data['pos.session'].config_id.id)]
 
     def _load_pos_data(self, data):
         domain = self._load_pos_data_domain(data)

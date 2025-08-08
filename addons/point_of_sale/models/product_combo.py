@@ -9,9 +9,12 @@ class ProductCombo(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        combo_ids = self._get_useful_records(data, 'product.template', fields='combo_ids')
-        combo_ids = list({c for combo in combo_ids for c in combo})
+        combo_ids = data['product.template'].combo_ids.ids
         return [('id', 'in', combo_ids)]
+
+    @api.model
+    def _load_pos_data_dependencies(self):
+        return ['product.combo.item']
 
     @api.model
     def _load_pos_data_fields(self, config_id):

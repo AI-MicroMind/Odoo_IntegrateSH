@@ -7,8 +7,7 @@ class ResourceCalendarAttendance(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        attendance_ids = self._get_useful_records(data, 'pos.preset', 'attendance_ids')
-        attendance_ids = list({a for attendance in attendance_ids for a in attendance})
+        attendance_ids = data['pos.preset'].attendance_ids.ids
         return [('id', 'in', attendance_ids)]
 
     @api.model

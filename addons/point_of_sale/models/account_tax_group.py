@@ -7,8 +7,7 @@ class AccountTaxGroup(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        tax_group_ids = self._get_useful_records(data, 'account.tax', 'tax_group_id')
-        return [('id', 'in', tax_group_ids)]
+        return [('id', 'in', data['account.tax'].tax_group_id.ids)]
 
     @api.model
     def _load_pos_data_fields(self, config_id):

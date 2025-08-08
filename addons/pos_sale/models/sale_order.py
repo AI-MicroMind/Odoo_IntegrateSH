@@ -98,8 +98,12 @@ class SaleOrderLine(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        sale_order_ids = self._get_useful_records(data, 'sale.order', fields='id')
+        sale_order_ids = data['sale.order'].ids
         return [('order_id', 'in', sale_order_ids)]
+
+    @api.model
+    def _load_pos_data_dependencies(self):
+        return ['sale.order']
 
     @api.model
     def _load_pos_data_fields(self, config_id):

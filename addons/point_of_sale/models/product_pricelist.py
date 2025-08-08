@@ -8,8 +8,8 @@ class ProductPricelist(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        config_id = self.env['pos.config'].browse(data['pos.config'][0]['id'])
-        pricelist_ids = self._get_useful_records(data, 'pos.preset', 'pricelist_id')
+        config_id = data['pos.config']
+        pricelist_ids = data['pos.preset'].pricelist_id.ids
         return [('id', 'in', config_id._get_available_pricelists().ids + pricelist_ids)]
 
     @api.model
@@ -23,11 +23,11 @@ class ProductPricelistItem(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        product_product_list = self._get_useful_records(data, 'product.product', ['id', 'product_tmpl_id'])
-        product_categ = self._get_useful_records(data, 'product.category', 'id')
-        pricelist_ids = self._get_useful_records(data, 'product.pricelist', 'id')
-        product_tmpl_ids = [p['product_tmpl_id'] for p in product_product_list]
-        product_ids = [p['id'] for p in product_product_list]
+        product_tmpl_ids = data['product.product'].product_tmpl_id.ids
+        product_ids = data['product.product'].ids
+        product_categ = data['product.category'].ids
+        pricelist_ids = data['product.pricelist'].ids
+
         today = fields.Date.today()
         return [
             ('pricelist_id', 'in', pricelist_ids),
@@ -37,6 +37,10 @@ class ProductPricelistItem(models.Model):
             '|', ('date_end', '=', False), ('date_end', '>=', today),
             '|', ('categ_id', '=', False), ('categ_id', 'in', product_categ),
         ]
+
+    @api.model
+    def _load_pos_data_dependencies(self):
+        return ['product.pricelist', 'product.product', 'product.category']
 
     @api.model
     def _load_pos_data_fields(self, config_id):

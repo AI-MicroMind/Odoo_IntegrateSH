@@ -9,8 +9,12 @@ class ProductProduct(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        product_tmpl_ids = self._get_useful_records(data, 'product.template', 'id')
+        product_tmpl_ids = data['product.template'].ids
         return [('product_tmpl_id', 'in', product_tmpl_ids)]
+
+    @api.model
+    def _load_pos_data_dependencies(self):
+        return ['product.template.attribute.value', 'product.template']
 
     @api.model
     def _load_pos_data_fields(self, config_id):

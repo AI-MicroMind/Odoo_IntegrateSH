@@ -7,5 +7,8 @@ class AccountFiscalPositionTax(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        account_fiscal_position_ids = self._get_useful_records(data, 'account.fiscal.position', fields='id')
-        return [('position_id', 'in', account_fiscal_position_ids)]
+        return [('position_id', 'in', data['account.fiscal.position'].ids)]
+
+    @api.model
+    def _load_pos_data_dependencies(self):
+        return ['account.fiscal.position']

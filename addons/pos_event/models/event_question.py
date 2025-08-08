@@ -13,5 +13,9 @@ class EventQuestion(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        event_ids = self._get_useful_records(data, 'event.event', fields='id')
+        event_ids = data['event.event'].ids
         return [('event_id', 'in', event_ids)]
+
+    @api.model
+    def _load_pos_data_dependencies(self):
+        return ['event.event']
