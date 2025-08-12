@@ -18,6 +18,7 @@ import {
 import { isBrowserFirefox } from "@web/core/browser/feature_detection";
 import { registry } from "@web/core/registry";
 import { uniqueId } from "@web/core/utils/functions";
+import { renderToFragment, renderToMarkup } from "@web/core/utils/render";
 
 export function patchWithCleanupImg() {
     const defaultImg =
@@ -73,8 +74,8 @@ class BuilderContainer extends Component {
         </div>`;
     static components = { Builder, LocalOverlayContainer };
     static props = {
-        content: String,
         headerContent: String,
+        content: String,
         Plugins: Array,
         onEditorLoad: Function,
     };
@@ -92,7 +93,22 @@ class BuilderContainer extends Component {
                 }
 
                 const el = this.iframeRef.el;
-                el.contentDocument.body.innerHTML = `<div id="wrapwrap">${this.props.headerContent}<div id="wrap" class="oe_structure oe_empty" data-oe-model="ir.ui.view" data-oe-id="539" data-oe-field="arch">${this.props.content}</div></div>`;
+                el.contentDocument.body.replaceChildren(
+                    ...renderToFragment(
+                        xml`
+                            <div id="wrapwrap">
+                                <t t-out="headerContent"/>
+                                <div id="wrap" class="oe_structure oe_empty" data-oe-model="ir.ui.view" data-oe-id="539" data-oe-field="arch">
+                                    <t t-out="content"/>
+                                </div>
+                            </div>
+                        `,
+                        {
+                            headerContent: renderToMarkup(this.props.headerContent),
+                            content: renderToMarkup(this.props.content),
+                        }
+                    ).childNodes
+                );
                 resolve(el);
             });
         });
@@ -141,8 +157,8 @@ class IrUiView extends models.Model {
 }}
  */
 export async function setupHTMLBuilder(
-    content = "",
-    { headerContent = "", snippetContent, dropzoneSelectors, styleContent } = {}
+    content = xml``,
+    { headerContent = xml``, snippetContent, dropzoneSelectors, styleContent } = {}
 ) {
     defineMailModels(); // fuck this shit
 
@@ -209,8 +225,8 @@ export async function setupHTMLBuilder(
     let attachedEditor;
     const comp = await mountWithCleanup(BuilderContainer, {
         props: {
-            content,
             headerContent,
+            content,
             Plugins,
             onEditorLoad: (editor) => {
                 attachedEditor = editor;
@@ -229,7 +245,7 @@ export async function setupHTMLBuilder(
     await animationFrame();
     return {
         editor: attachedEditor,
-        contentEl: comp.iframeRef.el.contentDocument.body.firstChild.firstChild,
+        contentEl: comp.iframeRef.el.contentDocument.body.firstChild.lastChild,
         builderEl: comp.env.builderRef.el.querySelector(".o-website-builder_sidebar"),
         snippetContent: snippets.snippet_content.join(""),
     };
