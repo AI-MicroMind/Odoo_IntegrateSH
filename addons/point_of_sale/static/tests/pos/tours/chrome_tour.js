@@ -232,3 +232,12 @@ registry.category("web_tour.tours").add("test_indexed_db_draft_order", {
             ]),
         ].flat(),
 });
+
+registry.category("web_tour.tours").add("test_chrome_without_cash_move_permission", {
+    steps: () =>
+        [
+            Chrome.startPoS(),
+            Dialog.confirm("Open Register"),
+            Chrome.isCashMoveButtonHidden(),
+        ].flat(),
+});
