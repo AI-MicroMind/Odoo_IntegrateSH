@@ -1,5 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 from odoo import models, api
+from odoo.fields import Datetime
 from odoo.osv.expression import AND
 
 
@@ -41,3 +42,84 @@ class PosLoadMixin(models.AbstractModel):
         if not record_ids:
             return []
         return self.with_context(config_id=config_id)._post_read_pos_data(record_ids.read(fields, load=False))
+
+    # New loading behavior above
+    @api.model
+    def _load_pos_data_dependencies(self):
+        return []
+
+    @api.model
+    def _load_pos_metadata(self, data, search_params={}):
+        result = self._load_pos_data_domain_and_dependencies(data)
+        data[self._name] = {
+            **result,
+            'records': self.search(domain=search_params.get('domain', False) or result['domain'],
+                                   limit=search_params.get('limit', False),
+                                   offset=search_params.get('offset', 0))
+        }
+        return data
+
+    @api.model
+    def _read_pos_data_from_metadata(self, server_data, local_data, config_id):
+        response = {}
+        for model, data in server_data.items():
+            records = self.env[model]
+            fields = data['fields']
+            if fields and 'write_date' not in fields:
+                fields.append('write_date')
+            if model in local_data['models'] and len(local_data['records'][model]):
+                ids = local_data['records'][model].keys()
+                records |= data['records'].filtered(lambda x: not str(x.id) in ids or (x.write_date and x.write_date.replace(microsecond=0) > Datetime.from_string(local_data['records'][model][str(x.id)])))
+            else:
+                records |= data['records']
+            response[model] = {
+                **data,
+                'records': records.with_context(config_id=config_id)._post_read_pos_data(records.read(fields, load=False)) if len(records) > 0 else [],
+            }
+
+        return response
+
+    @api.model
+    def _load_pos_data_relations(self, fields):
+        model_fields = self._fields
+        relations = {}
+
+        for name, params in model_fields.items():
+            if (len(fields) and name not in fields) or (not len(fields) and params.manual):
+                continue
+
+            if params.comodel_name:
+                relations[name] = {
+                    'name': name,
+                    'model': params.model_name,
+                    'compute': bool(params.compute),
+                    'related': bool(params.related),
+                    'relation': params.comodel_name,
+                    'type': params.type,
+                }
+                if params.type == 'many2one' and params.ondelete:
+                    relations[name]['ondelete'] = params.ondelete
+                if params.type == 'one2many' and params.inverse_name:
+                    relations[name]['inverse_name'] = params.inverse_name
+                if params.type == 'many2many':
+                    relations[name]['relation_table'] = params.relation
+            else:
+                relations[name] = {
+                    'name': name,
+                    'type': params.type,
+                    'compute': bool(params.compute),
+                    'related': bool(params.related),
+                }
+
+        return relations
+
+    @api.model
+    def _load_pos_data_domain_and_dependencies(self, data):
+        adapted_data = {model: d['records'] for model, d in data.items() if model in data}
+        fields = self._load_pos_data_fields(data["pos.config"]["records"][0].id if data.get("pos.config") else None)
+        return {
+            'domain': self._load_pos_data_domain(adapted_data),
+            'dependencies': self._load_pos_data_dependencies(),
+            'fields': fields,
+            'relations': self._load_pos_data_relations(fields),
+        }

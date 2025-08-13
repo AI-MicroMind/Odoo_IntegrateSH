@@ -44,16 +44,20 @@ class ProductTemplate(models.Model):
     @api.model
     def _load_pos_data_domain(self, data):
         domain = [
-            *self.env['product.template']._check_company_domain(data['pos.config'][0]['company_id']),
+            *self.env['product.template']._check_company_domain(data['pos.config'].company_id),
             ('available_in_pos', '=', True),
             ('sale_ok', '=', True),
         ]
-        limited_categories = data['pos.config'][0]['limit_categories']
+        limited_categories = data['pos.config'].limit_categories
         if limited_categories:
-            available_category_ids = data['pos.config'][0]['iface_available_categ_ids']
-            category_ids = self.env['pos.category'].browse(available_category_ids)._get_descendants().ids
+            category_ids = data['pos.config'].iface_available_categ_ids._get_descendants().ids
             domain += [('pos_categ_ids', 'in', category_ids)]
         return domain
+
+    @api.model
+    def _load_pos_data_dependencies(self):
+        # account.tax is added to ensure that taxes are loaded when loading product templates in the pos
+        return ['product.combo', 'pos.category', 'account.tax']
 
     @api.model
     def load_product_from_pos(self, config_id, domain, offset=0, limit=0):
@@ -199,6 +203,56 @@ class ProductTemplate(models.Model):
 
         fields = self._load_pos_data_fields(config.id)
         return self.with_context(config_id=config.id)._post_read_pos_data(products.read(fields, load=False))
+
+    def _load_pos_metadata(self, data, search_params={}):
+        result = self._load_pos_data_domain_and_dependencies(data)
+        config = data['pos.config']['records'][0]
+        limit_count = config.get_limited_product_count()
+        query = self._where_calc(search_params.get('domain', False) or result['domain'])
+        sql = SQL(
+            """
+                WITH pm AS (
+                    SELECT pp.product_tmpl_id,
+                        MAX(sml.write_date) date
+                    FROM stock_move_line sml
+                    JOIN product_product pp ON sml.product_id = pp.id
+                    GROUP BY pp.product_tmpl_id
+                )
+                SELECT product_template.id
+                    FROM %s
+                LEFT JOIN pm ON product_template.id = pm.product_tmpl_id
+                    WHERE %s
+                ORDER BY product_template.is_favorite DESC NULLS LAST,
+                    CASE WHEN product_template.type = 'service' THEN 1 ELSE 0 END DESC,
+                    pm.date DESC NULLS LAST,
+                    product_template.write_date DESC
+                LIMIT %s
+            """,
+            query.from_clause,
+            query.where_clause or SQL("TRUE"),
+            limit_count or SQL("ALL"),
+        )
+        product_tmpl_ids = [r[0] for r in self.env.execute_query(sql)]
+        products = self._load_product_with_domain([('id', 'in', product_tmpl_ids)])
+
+        product_combo = products.filtered(lambda p: p['type'] == 'combo')
+        products += product_combo.combo_ids.combo_item_ids.product_id.product_tmpl_id
+
+        special_products = config._get_special_products().filtered(
+                    lambda product: not product.sudo().company_id
+                                    or product.sudo().company_id == self.company_id
+                )
+        products += special_products.product_tmpl_id
+        if config.tip_product_id:
+            tip_company_id = config.tip_product_id.sudo().company_id
+            if not tip_company_id or tip_company_id == self.env.company:
+                products += config.tip_product_id.product_tmpl_id
+
+        data['product.template'] = {
+            **result,
+            'records': products,
+        }
+        return data
 
     def _post_read_pos_data(self, data):
         config = self.env['pos.config'].browse(self.env.context.get('config_id'))

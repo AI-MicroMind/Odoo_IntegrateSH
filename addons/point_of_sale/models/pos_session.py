@@ -103,46 +103,12 @@ class PosSession(models.Model):
         return super().write(vals)
 
     @api.model
-    def _load_pos_data_relations(self, model, fields):
-        model_fields = self.env[model]._fields
-        relations = {}
-
-        for name, params in model_fields.items():
-            if (name not in fields and len(fields)) or (params.manual and not len(fields)):
-                continue
-
-            if params.comodel_name:
-                relations[name] = {
-                    'name': name,
-                    'model': params.model_name,
-                    'compute': bool(params.compute),
-                    'related': bool(params.related),
-                    'relation': params.comodel_name,
-                    'type': params.type,
-                }
-                if params.type == 'many2one' and params.ondelete:
-                    relations[name]['ondelete'] = params.ondelete
-                if params.type == 'one2many' and params.inverse_name:
-                    relations[name]['inverse_name'] = params.inverse_name
-                if params.type == 'many2many':
-                    relations[name]['relation_table'] = self.env[model]._fields[name].relation
-            else:
-                relations[name] = {
-                    'name': name,
-                    'type': params.type,
-                    'compute': bool(params.compute),
-                    'related': bool(params.related),
-                }
-
-        return relations
-
-    @api.model
     def _load_pos_data_models(self, config_id):
         return ['pos.config', 'pos.preset', 'resource.calendar.attendance', 'pos.order', 'pos.order.line', 'pos.pack.operation.lot', 'pos.payment', 'pos.payment.method', 'pos.printer',
             'pos.category', 'pos.bill', 'res.company', 'account.tax', 'account.tax.group', 'product.template', 'product.product', 'product.attribute', 'product.attribute.custom.value',
             'product.template.attribute.line', 'product.template.attribute.value', 'product.template.attribute.exclusion', 'product.combo', 'product.combo.item', 'res.users', 'res.partner', 'product.uom',
             'decimal.precision', 'uom.uom', 'res.country', 'res.country.state', 'res.lang', 'product.pricelist', 'product.category', 'product.pricelist.item',
-            'account.cash.rounding', 'account.fiscal.position', 'account.fiscal.position.tax', 'stock.picking.type', 'res.currency', 'pos.note', 'product.tag', 'ir.module.module']
+            'account.cash.rounding', 'account.fiscal.position', 'account.fiscal.position.tax', 'stock.picking.type', 'res.currency', 'pos.note', 'product.tag']
 
     @api.model
     def _load_pos_data_domain(self, data):
@@ -162,17 +128,18 @@ class PosSession(models.Model):
         return data
 
     def _post_read_pos_data(self, data):
-        server_date = self.env.context.get('pos_last_server_date')
         data[0]['_partner_commercial_fields'] = self.env['res.partner']._commercial_fields()
         data[0]['_server_version'] = exp_version()
         data[0]['_base_url'] = self.get_base_url()
-        data[0]['_data_server_date'] = server_date or self.env.cr.now()
         data[0]['_has_cash_move_perm'] = self.env.user.has_group('account.group_account_invoice')
         data[0]['_has_available_products'] = self._pos_has_valid_product()
         data[0]['_pos_special_products_ids'] = self.env['pos.config']._get_special_products().ids
+        data[0]['_module_pos_settle_due'] = bool(self.env['ir.module.module'].search([('name', '=', 'pos_settle_due'), ('state', '=', 'installed')], limit=1))
         return super()._post_read_pos_data(data)
 
     def load_data(self, models_to_load):
+        # Deprecated
+        # Kept for backward compatibility
         response = {}
         response['pos.session'] = self._post_read_pos_data(self._load_pos_data(response))
 
@@ -188,22 +155,95 @@ class PosSession(models.Model):
 
         return response
 
+    def load_data_3(self, local_data={}):
+        """
+        data contains a dictionary with the following structure:
+        {
+            'models': [],
+            'records': {
+                'model.1': {id1: server_date1, id2: server_date2, ...},
+                'model.2': {id1: server_date1, id2: server_date2, ...},
+                ...
+            },
+            'search_params': {
+                'model.1': {
+                    'domain': domain,
+                    'offset': offset,
+                    'limit': limit,
+                }
+            },
+            'only_records': False, # if True, only returns the records
+        }
+        """
+        models = self._load_pos_data_models(self.config_id.id)
+        metadata = self._load_metadata(models, local_data.get('search_params', {}))
+        if local_data['models']:
+            metadata = {model: data for model, data in metadata.items() if model in local_data['models']}
+        data = self._read_pos_data_from_metadata(metadata, local_data, self.config_id.id)
+        if local_data.get('only_records', False):
+            return {model: d['records'] for model, d in data.items()}
+        return data
+
+    def _load_metadata(self, models, search_params={}):
+        records = {}
+        self._load_pos_metadata(records, search_params.get('pos.session', {'limit': 1}))
+        for model in models:
+            self.env[model]._load_pos_metadata(records, search_params.get(model, {}))
+        return records
+
     def load_data_params(self):
         response = {}
         fields = self._load_pos_data_fields(self.config_id.id)
         response['pos.session'] = {
             'fields': fields,
-            'relations': self._load_pos_data_relations('pos.session', fields)
+            'relations': self._load_pos_data_relations(fields),
         }
 
         for model in self._load_pos_data_models(self.config_id.id):
             fields = self.env[model]._load_pos_data_fields(self.config_id.id)
             response[model] = {
                 'fields': fields,
-                'relations': self._load_pos_data_relations(model, fields)
+                'relations': self.env[model]._load_pos_data_relations(fields),
             }
 
         return response
+
+    # def _get_all_models_children_fields(self):
+    #     all_loaded_models = self._load_pos_data_models(self.config_id.id)
+    #     children_models = {}
+    #     for model in all_loaded_models:
+    #         children_models[model] = self.env[model]._get_models_dependencies(self.config_id.id)
+    #     return children_models
+
+    # def _load_pos_data_dependenciess(self, models=None):
+    #     all_loaded_models = ['pos.session'] + self._load_pos_data_models(self.config_id.id)
+    #     if 'pos.config' not in models:
+    #         models.insert(0, 'pos.config')
+    #     models.insert(0, 'pos.session')
+
+    #     if not models:
+    #         return all_loaded_models
+
+    #     all_models_children = self._get_all_models_children_fields()
+    #     dependencies = set()
+    #     models_to_check = set(models)
+
+    #     while models_to_check:
+    #         new_to_check = set()
+    #         dependencies.update(models_to_check)
+
+    #         for model in models_to_check:
+    #             new_to_check.update([name for name, value in all_models_children.items() if model in value])
+    #             new_to_check.update(all_models_children.get(model, []))
+
+    #         models_to_check = {m for m in new_to_check if m not in dependencies and m in all_loaded_models}
+
+    #     dependencies = list(dependencies)
+
+    #     # Order the dependencies based on the loading order of _load_pos_data_models
+    #     loading_order_map = {model_name: i for i, model_name in enumerate(all_loaded_models)}
+    #     dependencies = sorted(dependencies, key=lambda x: loading_order_map.get(x, 9999))
+    #     return dependencies
 
     def filter_local_data(self, models_to_filter):
         response = {}
@@ -1872,14 +1912,35 @@ class PosSession(models.Model):
         return []
 
     def find_product_by_barcode(self, barcode, config_id):
+        # Deprecated
         # Kept for backward compatibility.
-        return self.env['product.template'].load_product_from_pos(config_id, [
-            '|',
-            ('product_variant_ids.barcode', '=', barcode),
-            ('barcode', '=', barcode),
-            ('available_in_pos', '=', True),
-            ('sale_ok', '=', True),
-        ])
+
+        return self.load_data_3({
+            'models': ['product.pricelist',
+                       'product.pricelist.item',
+                       'account.tax',
+                       'product.product',
+                       'product.template',
+                       'product.uom',
+                       'product.combo',
+                       'product.combo.item',
+                       'product.template.attribute.value',
+                       'product.template.attribute.line',
+                       'product.template.attribute.exclusion'],
+            'records': {},
+            'search_params': {
+                'product.template': {
+                    'domain': [
+                        '|',
+                        ('product_variant_ids.barcode', '=', barcode),
+                        ('barcode', '=', barcode),
+                        ('available_in_pos', '=', True),
+                        ('sale_ok', '=', True),
+                    ]
+                },
+            },
+            'only_records': True,
+        })
 
     def get_total_discount(self):
         amount = 0

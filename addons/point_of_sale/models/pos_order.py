@@ -56,7 +56,11 @@ class PosOrder(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        return [('state', '=', 'draft'), ('config_id', '=', data['pos.config'][0]['id'])]
+        return [('state', '=', 'draft'), ('config_id', '=', data['pos.config'].id)]
+
+    @api.model
+    def _load_pos_data_dependencies(self):
+        return ['res.partner']
 
     @api.model
     def _process_order(self, order, existing_order):
@@ -1470,6 +1474,10 @@ class PosOrderLine(models.Model):
         return [('order_id', 'in', [order['id'] for order in data['pos.order']])]
 
     @api.model
+    def _load_pos_data_dependencies(self):
+        return ['pos.order']
+
+    @api.model
     def _load_pos_data_fields(self, config_id):
         return [
             'qty', 'attribute_value_ids', 'custom_attribute_value_ids', 'price_unit', 'uuid',
@@ -1832,6 +1840,10 @@ class PosPackOperationLot(models.Model):
         return [('pos_order_line_id', 'in', [line['id'] for line in data['pos.order.line']])]
 
     @api.model
+    def _load_pos_data_dependencies(self):
+        return ['pos.order.line']
+
+    @api.model
     def _load_pos_data_fields(self, config_id):
         return ['lot_name', 'pos_order_line_id', 'write_date']
 
@@ -1849,7 +1861,7 @@ class AccountCashRounding(models.Model):
 
     @api.model
     def _load_pos_data_domain(self, data):
-        return [('id', '=', data['pos.config'][0]['rounding_method'])]
+        return [('id', '=', data['pos.config'].rounding_method.id)]
 
     @api.model
     def _load_pos_data_fields(self, config_id):
