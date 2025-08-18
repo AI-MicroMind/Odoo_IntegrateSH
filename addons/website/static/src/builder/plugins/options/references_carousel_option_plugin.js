@@ -1,5 +1,7 @@
 import { Plugin } from "@html_editor/plugin";
 import { registry } from "@web/core/registry";
+import { withSequence } from "@html_editor/utils/resource";
+import { END } from "@html_builder/utils/option_sequence";
 import { ReferencesCarouselOption } from "./references_carousel_option";
 
 class ReferencesCarouselOptionPlugin extends Plugin {
@@ -7,16 +9,16 @@ class ReferencesCarouselOptionPlugin extends Plugin {
     
     get resources() {
         return {
-        builder_options: [
-            {
+            builder_options: [
+                withSequence(END, {
                     OptionComponent: ReferencesCarouselOption,
                     selector: ".s_references_carousel",
-            },
-        ],
-        on_will_clone_handlers: [this.onWillClone.bind(this)],
-        on_cloned_handlers: [this.onCloned.bind(this)],
-        on_remove_handlers: [this.onRemove.bind(this)],
-    };
+                }),
+            ],
+            on_will_clone_handlers: [this.onWillClone.bind(this)],
+            on_cloned_handlers: [this.onCloned.bind(this)],
+            on_remove_handlers: [this.onRemove.bind(this)],
+        };
     }
 
     onWillClone({ originalEl }) {
