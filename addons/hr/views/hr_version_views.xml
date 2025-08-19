@@ -109,4 +109,15 @@
         <field name="domain">[('employee_id', '!=', False)]</field>
         <field name="search_view_id" ref="hr.hr_version_search_view"/>
     </record>
+
+    <record id="action_hr_version_form_view" model="ir.actions.server">
+        <field name="name">Open Form</field>
+        <field name="model_id" ref="hr.model_hr_version"/>
+        <field name="binding_model_id" ref="hr.model_hr_version"/>
+        <field name="binding_view_types">list</field>
+        <field name="state">code</field>
+        <field name="code">
+            action = records.action_open_version_form_view()
+        </field>
+    </record>
 </odoo>
