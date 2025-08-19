@@ -18,7 +18,7 @@
         <field name="name">stock.forecast.graph</field>
         <field name="model">report.stock.quantity</field>
         <field name="arch" type="xml">
-            <graph string="Forecasted Report" sample="1" type="line" stacked="0" disable_linking="1"> <!--js_class="stock_report_graph_view"-->
+            <graph string="Forecasted Report" sample="1" type="line" stacked="0" disable_linking="1" js_class="stock_report_graph_view">
                 <field name="date" interval="day"/>
                 <field name="product_id"/>
                 <field name="product_qty" type="measure"/>
@@ -53,6 +53,7 @@
         <field name="search_view_id" ref="stock_search_forecast_report"/>
         <field name="view_mode">graph</field>
         <field name="context">{'search_default_next_month': 1, 'search_default_groupby_day': 2, 'search_default_groupby_product': 3}</field>
+        <field name="domain">[('state', '=', 'forecast')]</field>
     </record>
 
     <menuitem action="stock_forecast_action" id="stock_forecast_menu" name="Forecasted Report" parent="stock.menu_warehouse_report" sequence="235"/>

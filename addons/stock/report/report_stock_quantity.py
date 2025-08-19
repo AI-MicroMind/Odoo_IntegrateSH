@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import fields, models, tools
+from odoo import api, fields, models, tools
 
 
 class ReportStockQuantity(models.Model):
@@ -175,3 +175,39 @@ GROUP BY product_id, product_tmpl_id, state, date, company_id, warehouse_id
 """
         report_period = self.env['ir.config_parameter'].sudo().get_param('stock.report_stock_quantity_period', default='3')
         self.env.cr.execute(query, {'report_period': int(report_period)})
+
+    # @api.model
+    # @api.readonly
+    # def formatted_read_group(self, domain, groupby=(), aggregates=(), having=(), offset: int = 0, limit: int | None = None, order: str | None = None) -> list[dict]:
+    #     """
+    #     Override the method to ensure that the report is formatted correctly
+    #     when summing qty from different warehouses
+    #     """
+    #     groupby.insert(0, 'warehouse_id')
+    #     res = super().formatted_read_group(
+    #         domain=domain,
+    #         groupby=groupby,
+    #         aggregates=aggregates,
+    #         having=having,
+    #         offset=offset,
+    #         limit=limit,
+    #         order=['date'] + order if order else None,
+    #     )
+
+    #     wh_last_qty = {}
+    #     ctx_date = None
+    #     sum_res = []
+    #     for i in range(len(res)):
+    #         record = res[i]
+    #         wh_index = record['warehouse_id'][0]
+    #         if record.get('product_qty:sum', False):
+    #             wh_last_qty[wh_index] = record['product_qty:sum']
+    #         if record['date:day'][0] != ctx_date:
+    #             ctx_date = record['date:day'][0]
+    #             sum_res.append(record)
+    #         else:
+
+
+
+    #     #TODO : Correctly sum and format the product_qty field
+    #     return res

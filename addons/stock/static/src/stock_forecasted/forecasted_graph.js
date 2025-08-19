@@ -6,6 +6,7 @@ export class StockForecastedGraphRenderer extends GraphRenderer {
     static template = "stock.ForecastedGraphRenderer";
 
     getLineChartData() {
+        //FIXME :  When all warehouse : we must have the the value 'last numeral' for a date on each dataset (wh=1 or wh=2)
         const data = super.getLineChartData();
         // Ensure the line chart is stepped
         data.datasets.forEach((dataset) => {
