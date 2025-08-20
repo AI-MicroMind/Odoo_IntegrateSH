@@ -16,9 +16,14 @@ import { createModelWithDataSource } from "@spreadsheet/../tests/helpers/model";
  * @param {number} [params.linesNumber]
  * @param {[number, number]} [params.position]
  * @param {string} [params.sheetId]
+ * @param {{name: string, asc: boolean}[]} [params.orderBy]
  */
 export function insertListInSpreadsheet(model, params) {
-    const { definition, columns } = generateListDefinition(params.model, params.columns);
+    const { definition, columns } = generateListDefinition(
+        params.model,
+        params.columns,
+        params.orderBy
+    );
     const [col, row] = params.position || [0, 0];
 
     model.dispatch("INSERT_ODOO_LIST", {
@@ -42,7 +47,12 @@ export function insertListInSpreadsheet(model, params) {
  * @param {number} [params.linesNumber]
  * @param {[number, number]} [params.position]
  * @param {string} [params.sheetId]
+<<<<<<< aba8779129e9a14b9afda3f2e3132cbb640dad17
  * @param {object} [params.modelConfig]
+||||||| ba525bf483159351a54a0955486936bd14435eb0
+=======
+ * @param {{name: string, asc: boolean}[]} [params.orderBy]
+>>>>>>> 5dc2e99f80223739c2596956f694d91672559192
  *
  * @returns { Promise<{ model: OdooSpreadsheetModel, env: Object }>}
  */
@@ -59,6 +69,7 @@ export async function createSpreadsheetWithList(params = {}) {
         linesNumber: params.linesNumber,
         position: params.position,
         sheetId: params.sheetId,
+        orderBy: params.orderBy,
     });
 
     await waitForDataLoaded(model);
