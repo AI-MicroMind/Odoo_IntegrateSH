@@ -7,7 +7,7 @@ from babel.dates import format_date, get_date_format
 
 from odoo import api, fields, models
 from odoo.fields import Domain
-from odoo.exceptions import ValidationError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tools import get_lang, babel_locale_parse
 
 import logging
@@ -585,4 +585,16 @@ class HrVersion(models.Model):
             'context': {
                 'version_id': self.id,
             },
+        }
+
+    def action_open_version_form_view(self):
+        if len(self) > 1:
+            raise UserError(self.env._("You can't open multiple versions on the same time."))
+
+        return {
+            'type': "ir.actions.act_window",
+            'res_model': "hr.version",
+            'res_id': self.id,
+            'views': [[False, "form"]],
+            'target': "current",
         }
