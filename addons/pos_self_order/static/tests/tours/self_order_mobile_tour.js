@@ -387,7 +387,9 @@ registry.category("web_tour.tours").add("test_sub_categories_products_displayed"
     steps: () =>
         [
             Utils.clickBtn("Order Now"),
-            LandingPage.selectLocation("Test-In"),
-            ProductPage.clickProduct("Coke in Soda"),
+            ProductPage.clickCategory("Miscellaneous"),
+            ProductPage.clickProduct("Coca-Cola"),
+            ProductPage.clickCategory("Parent"),
+            ProductPage.clickProduct("Fanta"),
         ].flat(),
 });
