@@ -95,14 +95,24 @@ except ImportError:
     freezegun = None
 
 _logger = logging.getLogger(__name__)
+<<<<<<< 3f034c6a655ccfdb13e7cde29d8320a3e760ab11
 if config['test_enable']:
     _logger.info("Importing test framework", stack_info=_logger.isEnabledFor(logging.DEBUG))
 else:
+||||||| 5b0a6e6b9008420e3562a5cb40b3f2626a8fdb9a
+if config['test_enable'] or config['test_file']:
+    _logger.info("Importing test framework", stack_info=_logger.isEnabledFor(logging.DEBUG))
+else:
+=======
+if odoo.cli.COMMAND in ('server', 'start') and not (config['test_enable'] or config['test_file']):
+>>>>>>> 41a7ec1d4b2b0deb356bc26493db659bcf18285b
     _logger.error(
         "Importing test framework"
         ", avoid importing from business modules and when not running in test mode",
         stack_info=True,
     )
+else:
+    _logger.info("Importing test framework", stack_info=_logger.isEnabledFor(logging.DEBUG))
 
 
 # backward compatibility: Form was defined in this file
