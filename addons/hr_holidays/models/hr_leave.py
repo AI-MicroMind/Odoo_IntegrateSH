@@ -258,6 +258,14 @@ class HrLeave(models.Model):
         # avoid wrong order
         self.request_hour_to = max(self.request_hour_to, self.request_hour_from)
 
+    @api.onchange('request_date_from', 'request_date_to')
+    def _onchange_dates(self):
+        valid_types = self.holiday_status_id.get_leave_types_with_valid_allocaions(self.request_date_from, self.request_date_to, self.employee_id.id)
+        if self.employee_id and not valid_types:
+            domain = [('requires_allocation', '=', False)]
+            leave_types = self.env['hr.leave.type'].search(domain, order='sequence')
+            self.holiday_status_id = leave_types[0] if leave_types else None
+
     @api.depends('employee_id', 'request_date_from', 'request_date_to', 'request_hour_from', 'request_hour_to',
         'request_unit_half', 'request_unit_hours', 'request_date_from_period')
     def _compute_dashboard_warning_message(self):
