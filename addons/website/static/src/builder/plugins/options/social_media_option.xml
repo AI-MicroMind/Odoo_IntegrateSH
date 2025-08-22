@@ -40,6 +40,10 @@
             </BuilderSelect>
         </BuilderRow>
     </BuilderContext>
+
+    <BuilderRow label.translate="Background Color">
+        <BuilderColorPicker applyTo="'.fa'" styleAction="'background-color'"/>
+    </BuilderRow>
 </t>
 
 </templates>
