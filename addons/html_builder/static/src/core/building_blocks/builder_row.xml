@@ -29,7 +29,8 @@
                 <div
                     class="hb-row-label d-flex align-items-center"
                     t-att-class="{'hb-row-label-actionable': props.slots.collapse, 'bg-transparent': !props.label.trim()}"
-                    t-att-data-tooltip="state.tooltip"
+                    t-on-pointerover="showTooltip"
+                    t-on-pointerleave="closeTooltip"
                     t-on-click="toggleCollapseContent"
                     >
 
