@@ -216,10 +216,9 @@ export class LinkPopover extends Component {
                 !ev.target.closest(".o_font_color_selector")
             ) {
                 if (!this.state.url) {
-                    this.props.onDiscard();
-                } else {
-                    this.onClickApply();
+                    this.state.url = "#";
                 }
+                this.onClickApply();
             }
         };
         useExternalListener(this.props.document, "pointerdown", onPointerDown, { capture: true });
