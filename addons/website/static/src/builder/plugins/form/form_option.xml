@@ -11,14 +11,14 @@
         </BuilderSelect>
     </BuilderRow>
     <FormActionFieldsOption activeForm="state.activeForm" prepareFormModel="props.prepareFormModel"/>
-    <BuilderRow label.translate="Marked Fields">
+    <BuilderRow label.translate="Marked Fields" tooltip.translate="Add an icon to the labels of required or optional fields">
         <BuilderSelect id="'field_mark_select'" action="'updateLabelsMark'">
             <BuilderSelectItem classAction="''">None</BuilderSelectItem>
             <BuilderSelectItem classAction="'o_mark_required'" id="'form_required_opt'">Required</BuilderSelectItem>
             <BuilderSelectItem classAction="'o_mark_optional'" id="'form_optional_opt'">Optional</BuilderSelectItem>
         </BuilderSelect>
     </BuilderRow>
-    <BuilderRow label.translate="Mark Text">
+    <BuilderRow label.translate="Marker">
         <BuilderTextInput action="'setMark'" default="''" t-if="isActiveItem('form_required_opt') || isActiveItem('form_optional_opt')"/>
     </BuilderRow>
     <BuilderRow label.translate="Labels Width">
@@ -157,11 +157,22 @@
                 <i class="fa fa-eye-slash"/>
             </BuilderButton>
             <BuilderButton title.translate="Top" actionValue="'top'" iconImg="'/website/static/src/img/snippets_options/pos_top.svg'"/>
-            <BuilderButton title.translate="Left" actionValue="'left'" iconImg="'/website/static/src/img/snippets_options/pos_left.svg'"/>
-            <BuilderButton title.translate="Right" actionValue="'right'" iconImg="'/website/static/src/img/snippets_options/pos_right.svg'"/>
+            <BuilderButton id="'label_position_left_opt'" title.translate="Left" actionValue="'left'" iconImg="'/website/static/src/img/snippets_options/pos_left.svg'"/>
+            <BuilderButton id="'label_position_right_opt'" title.translate="Right" actionValue="'right'" iconImg="'/website/static/src/img/snippets_options/pos_right.svg'"/>
         </BuilderButtonGroup>
     </BuilderRow>
-    <BuilderRow label.translate="Description">
+    <BuilderRow t-if="isActiveItem('label_position_right_opt') || isActiveItem('label_position_left_opt')" label.translate="Label Width" level="1">
+        <BuilderNumberInput styleAction="'width'"
+            applyTo="'.s_website_form_label'"
+            unit="'px'"/>
+    </BuilderRow>
+    <BuilderRow label.translate="Required">
+        <BuilderCheckbox t-if="!domState.elClassList.includes('s_website_form_model_required')"
+            id="'required_opt'" preview="false"
+            action="'toggleRequired'" actionParam="'s_website_form_required'"
+        />
+    </BuilderRow>
+    <BuilderRow label.translate="Description" tooltip.translate="Add a description on your field">
         <BuilderCheckbox action="'toggleDescription'" preview="false"/>
     </BuilderRow>
     <BuilderRow label.translate="Placeholder">
@@ -185,12 +196,6 @@
         />
         <BuilderDateTimePicker type="'date'" attributeAction="'value'" action="'property'" actionParam="{ property: 'value', format: format.date }"
             applyTo="'.s_website_form_date input'"
-        />
-    </BuilderRow>
-    <BuilderRow label.translate="Required">
-        <BuilderCheckbox t-if="!domState.elClassList.includes('s_website_form_model_required')"
-            id="'required_opt'" preview="false"
-            action="'toggleRequired'" actionParam="'s_website_form_required'"
         />
     </BuilderRow>
     <BuilderRow label.translate="Max # of Files">
@@ -222,7 +227,8 @@
                 itemShape="{ display_name: 'text', selected: state.valueList.checkType }"
                 default="{ display_name: state.valueList.defaultItemName, selected: false }"
                 defaultNewValue="{ id: state.valueList.defaultItemName }"
-                records="state.valueList.availableRecords" />
+                records="state.valueList.availableRecords"
+                autofocusNewItem="true"/>
         </div>
     </BuilderRow>
     <BuilderRow label.translate="Visibility">

@@ -252,6 +252,16 @@ export function getFieldType(fieldEl) {
 }
 
 /**
+ * Returns the "fillWith" value of the field input (if it exists).
+ *
+ * @param {HTMLElement} fieldEl
+ * @returns {string}
+ */
+export function getFieldFillWith(fieldEl) {
+    return `${fieldEl.querySelector("[data-fill-with]")?.dataset.fillWith}`;
+}
+
+/**
  * Set the active field properties on the field Object
  *
  * @param {HTMLElement} fieldEl
@@ -265,9 +275,10 @@ export function setActiveProperties(fieldEl, field) {
     );
     const fileInputEl = fieldEl.querySelector("input[type=file]");
     const description = fieldEl.querySelector(".s_website_form_field_description");
-    field.placeholder = input && input.placeholder;
+    field.placeholder = input?.placeholder || "";
     if (input) {
-        // textarea value has no attribute,  date/datetime timestamp property is formated
+        // textarea value has no attribute, date/datetime timestamp property
+        // is formated
         field.value = input.getAttribute("value") || input.value;
     } else if (field.type === "boolean") {
         field.value = !!fieldEl.querySelector('input[type="checkbox"][checked]');
