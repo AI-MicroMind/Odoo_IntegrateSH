@@ -29,7 +29,8 @@
                 <div
                     class="hb-row-label d-flex align-items-center"
                     t-att-class="{'hb-row-label-actionable': props.slots.collapse, 'bg-transparent': !props.label.trim()}"
-                    t-att-data-tooltip="state.tooltip"
+                    t-on-pointerover="showTooltip"
+                    t-on-pointerleave="closeTooltip"
                     t-on-click="toggleCollapseContent"
                     >
 
@@ -51,7 +52,7 @@
                 <t t-slot="default" toggleCollapseContent="() => this.toggleCollapseContent()"/>
             </div>
         </div>
-        <div t-if="props.slots.collapse" t-att-class="{ 'd-none': !state.expanded }" t-ref="collapse-content" t-att-id="collapseContentId">
+        <div t-if="displayCollapseContent" t-att-class="{ 'd-none': !state.expanded }" t-ref="collapse-content" t-att-id="collapseContentId">
             <t t-slot="collapse"/>
         </div>
     </BuilderComponent>
