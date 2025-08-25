@@ -21,7 +21,7 @@ export class WelcomePage extends Component {
         this.notification = useService("notification");
         this.rtc = useService("discuss.rtc");
         this.state = useState({
-            userName: this.store.self.name || _t("Guest"),
+            userName: _t("Your Name"),
             audioStream: null,
             videoStream: null,
         });
@@ -60,7 +60,7 @@ export class WelcomePage extends Component {
     }
 
     onKeydownInput(ev) {
-        if (ev.key === "Enter") {
+        if (ev.key === "Enter" && this.state.userName.trim() !== "") {
             this.joinChannel();
         }
     }
@@ -183,6 +183,7 @@ export class WelcomePage extends Component {
         } else {
             this.disableMicrophone();
         }
+        await this.rtc.checkPermissionState("microphone");
     }
 
     async onClickVideo() {
@@ -191,8 +192,21 @@ export class WelcomePage extends Component {
         } else {
             this.disableVideo();
         }
+        await this.rtc.checkPermissionState("camera");
     }
     getLoggedInAsText() {
         return _t("Logged in as %s", this.store.self.name);
+    }
+
+    get hasCameraPermission() {
+        return this.rtc.state.permissionState.camera === "granted";
+    }
+
+    get hasMicrophonePermission() {
+        return this.rtc.state.permissionState.microphone === "granted";
+    }
+
+    get noActiveParticipants() {
+        return !this.store.discuss.thread.rtc_session_ids.length;
     }
 }
