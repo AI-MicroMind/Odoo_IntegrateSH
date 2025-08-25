@@ -106,7 +106,7 @@ class IrActionsServer(models.Model):
         compute='_compute_activity_info', readonly=False, store=True)
     activity_user_type = fields.Selection(
         [('specific', 'Specific User'),
-         ('generic', 'Dynamic User (based on record)')],
+         ('generic', 'Dynamic User')],
          string='User Type',
         compute='_compute_activity_info', readonly=False, store=True,
         help="Use 'Specific User' to always assign the same user on the next activity. Use 'Dynamic User' to specify the field name of the user to choose on the record.")
@@ -408,16 +408,12 @@ class IrActionsServer(models.Model):
                 self.activity_date_deadline_range_type or 'days': self.activity_date_deadline_range})
         ActivitySchedule = self.env['mail.activity.schedule']
 
-        if self.activity_user_type == 'generic':
-            # We use a specific context key to let the scheduler retrieve the activity
-            # responsible instead of creating a scheduler for each target record.
-            ActivitySchedule = ActivitySchedule.with_context(server_action_activity_user_field_name=self.activity_user_field_name)
-
         if self.activity_plan_id:
             ActivitySchedule.create({
                 "plan_date": base_date,
                 "plan_id": self.activity_plan_id.id,
                 "plan_on_demand_user_id": self.activity_user_id.id,
+                "user_field_name": self.activity_user_field_name,
             }).action_schedule_plan()
         else:
             ActivitySchedule.create({
@@ -426,6 +422,7 @@ class IrActionsServer(models.Model):
                 "date_deadline": base_date,
                 "note": self.activity_note,
                 "summary": self.activity_summary,
+                "user_field_name": self.activity_user_field_name,
             }).action_schedule_activities()
         return False
 

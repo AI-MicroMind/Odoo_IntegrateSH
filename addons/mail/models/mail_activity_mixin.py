@@ -404,9 +404,10 @@ class MailActivityMixin(models.AbstractModel):
                 'res_model_id': model_id,
                 'res_id': record.id,
             }
+            user_field_name = act_values.pop('user_field_name', None)
             create_vals.update(act_values)
-            if not create_vals.get('user_id') and (user_field_name := self.env.context.get('server_action_activity_user_field_name')):
-                if (user := record[user_field_name]):
+            if not create_vals.get('user_id') and user_field_name:
+                if (user := record.mapped(user_field_name)):
                     # if x2m field, assign to the first user found
                     # (same behavior as Field.traverse_related)
                     create_vals['user_id'] = user.ids[0]
