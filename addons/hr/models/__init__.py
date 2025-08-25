@@ -6,6 +6,7 @@ from . import hr_version
 from . import hr_contract_type
 from . import hr_employee
 from . import hr_employee_category
+from . import hr_employee_departure
 from . import hr_employee_public
 from . import hr_department
 from . import hr_departure_reason

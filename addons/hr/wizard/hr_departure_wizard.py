@@ -1,7 +1,7 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import fields, models
-from odoo.exceptions import UserError
+from odoo import api, fields, models
+from odoo.exceptions import ValidationError
 
 
 class HrDepartureWizard(models.TransientModel):
@@ -26,38 +26,98 @@ class HrDepartureWizard(models.TransientModel):
     def _get_domain_employee_ids(self):
         return [('active', '=', True), ('company_id', 'in', self.env.companies.ids)]
 
-    departure_reason_id = fields.Many2one("hr.departure.reason", required=True,
-        default=lambda self: self.env['hr.departure.reason'].search([], limit=1),
-    )
-    departure_description = fields.Html(string="Additional Information")
-    departure_date = fields.Date(string="Contract End Date", required=True, default=_get_default_departure_date)
     employee_ids = fields.Many2many(
         'hr.employee', string='Employees', required=True,
         default=_get_default_employee_ids,
         context={'active_test': False},
-        domain=_get_domain_employee_ids,
+        domain=lambda self: self._get_domain_employee_ids(),
     )
+    country_codes = fields.Char(compute="_compute_country_codes")
+    departure_reason_id = fields.Many2one(
+        "hr.departure.reason",
+        string="End Reason",
+        default=lambda self: self.env['hr.departure.reason'].search([], limit=1),
+        required=True, ondelete='restrict')
+    departure_description = fields.Html(string="Additional Information")
+    departure_date = fields.Date(
+        string="Departure Date",
+        default=_get_default_departure_date,
+        required=True)
+    action_at = fields.Selection([
+        ('departure_date', 'Departure Date'),
+        ('other', 'Other Date'),
+    ], default='departure_date', required=True)
+    action_other_date = fields.Date()
+    do_archive_employee = fields.Boolean(default=True, string="Archive Employee")
+    do_set_date_end = fields.Boolean(
+        string="Set Contract End Date",
+        default=lambda self: self.env.user.has_group('hr_contract.group_hr_contract_manager'),
+        help="Limit contracts date to End of Contract and cancel future ones.")
+    has_selected_actions = fields.Boolean(compute='_compute_has_selected_actions')
+    apply_immediately = fields.Boolean(compute="_compute_apply_immediately")
+    apply_date = fields.Date(compute='_compute_apply_date', store=True)
 
-    set_date_end = fields.Boolean(string="Set Contract End Date", default=lambda self: self.env.user.has_group('hr.group_hr_user'),
-        help="Set the end date on the current contract.")
+    def _get_action_fields(self):
+        return [f for f in self._fields if f.startswith('do_')]
 
-    def action_register_departure(self):
+    @api.depends('employee_ids.company_id.country_id')
+    def _compute_country_codes(self):
+        for departure in self:
+            departure.country_codes = ','.join(departure.mapped('employee_ids.company_id.country_id.country_code'))
+
+    @api.depends(lambda self: self._get_action_fields())
+    def _compute_has_selected_actions(self):
+        action_fields = self._get_action_fields()
+        for departure in self:
+            departure.has_selected_actions = any(departure[field] for field in action_fields)
+
+    @api.depends('action_at', 'departure_date', 'action_other_date')
+    def _compute_apply_immediately(self):
+        today = fields.Date.today()
+        for departure in self:
+            if departure.action_at == "departure_date":
+                departure.apply_immediately = departure.departure_date <= today
+            elif departure.action_at == "other":
+                departure.apply_immediately = not departure.action_other_date or departure.action_other_date <= today
+            else:
+                departure.apply_immediately = False
+
+    @api.depends('action_at', 'departure_date', 'action_other_date')
+    def _compute_apply_date(self):
+        today = fields.Date.today()
+        for departure in self:
+            if departure.action_at == 'departure_date':
+                departure.apply_date = max(departure.departure_date, today)
+            else:
+                departure.apply_date = departure.action_other_date or today
+
+    def _check_departure_validity(self):
         active_versions = self.employee_ids.version_id
 
         if any(v.contract_date_start and v.contract_date_start > self.departure_date for v in active_versions):
-            raise UserError(self.env._("Departure date can't be earlier than the start date of current contract."))
+            raise ValidationError(self.env._("Departure date can't be earlier than the start date of current contract."))
 
-        employee_ids = self.employee_ids
-        for employee in self.employee_ids.filtered(lambda emp: emp.active):
-            if self.env.context.get('employee_termination', False):
-                employee.with_context(no_wizard=True).action_archive()
-        employee_ids.write({
-            'departure_reason_id': self.departure_reason_id,
+    def _get_departure_values(self):
+        res = []
+        default_vals = {
+            'departure_reason_id': self.departure_reason_id.id,
             'departure_description': self.departure_description,
             'departure_date': self.departure_date,
-        })
+            'action_at': self.action_at,
+            'action_other_date': self.action_other_date,
+            'apply_date': self.apply_date,
+        }
+        for field in self._get_action_fields():
+            default_vals[field] = self[field]
+        for employee in self.employee_ids:
+            res.append({
+                **default_vals,
+                'employee_id': employee.id,
+            })
+        return res
 
-        if self.set_date_end:
-            # Write date and update state of current contracts
-            active_versions = active_versions.filtered(lambda v: v.contract_date_start)
-            active_versions.write({'contract_date_end': self.departure_date})
+    def action_register_departure(self):
+        self._check_departure_validity()
+        departures = self.env['hr.employee.departure'].create(self._get_departure_values())
+        if self.apply_immediately:
+            departures.action_register()
