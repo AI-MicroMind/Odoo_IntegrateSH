@@ -10,14 +10,18 @@
                 <div invisible="account_peppol_proxy_state != 'sender'">
                     You are sending your e-invoices via Odoo with this Peppol ID <field name="account_peppol_edi_identification" class="oe_inline o_form_label" readonly="1"/>.
                 </div>
-                <div invisible="account_peppol_proxy_state not in ('smp_registration', 'receiver')">
+                <div invisible="account_peppol_proxy_state != 'smp_registration'">
+                    Your Peppol registration is being processed, it should be active within a day.
+                </div>
+                <div invisible="account_peppol_proxy_state != 'receiver'">
                     You are sending and receiving your e-invoices via Odoo with this Peppol ID <field name="account_peppol_edi_identification" class="oe_inline o_form_label" readonly="1"/>.
                 </div>
                 <group string="Company information">
                     <label for="account_peppol_contact_email" class="text-nowrap"/>
                     <field name="account_peppol_contact_email"
                            nolabel="1"
-                           required="account_peppol_proxy_state in ('sender', 'smp_registration', 'receiver')"/>
+                           required="account_peppol_proxy_state in ('sender', 'smp_registration', 'receiver')"
+                           readonly="account_peppol_proxy_state == 'smp_registration'"/>
                 </group>
                 <group string="Receive your electronic invoices in Odoo" invisible="account_peppol_proxy_state != 'sender'">
                     <div class="text-justify text-muted" colspan="2">
@@ -43,7 +47,7 @@
                         </field>
                     </div>
                 </group>
-                <group string="Danger zone" invisible="account_peppol_proxy_state not in ('sender', 'smp_registration', 'receiver')">
+                <group string="Danger zone" invisible="account_peppol_proxy_state not in ('sender', 'receiver')">
                     <button string="Remove from Peppol"
                             name="button_peppol_unregister"
                             type="object"
@@ -52,7 +56,8 @@
                 </group>
                 <footer>
                     <button string="Save" name="button_sync_form_with_peppol_proxy" type="object"
-                            class="btn-primary" data-hotkey="q"/>
+                            class="btn-primary" data-hotkey="q"
+                            invisible="account_peppol_proxy_state == 'smp_registration'"/>
                     <button string="Discard" class="btn-secondary" special="cancel" data-hotkey="x"/>
                 </footer>
             </form>
