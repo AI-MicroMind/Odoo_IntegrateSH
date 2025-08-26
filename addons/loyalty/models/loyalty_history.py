@@ -47,6 +47,7 @@ class LoyaltyHistory(models.Model):
     def create(self, vals_list):
         today = fields.Date.today()
         for vals in vals_list:
+            # The history line is archived immediately as it has no redeemable points.
             if vals.get('available_issued_points') == 0:
                 vals['active'] = False
                 continue
@@ -76,7 +77,10 @@ class LoyaltyHistory(models.Model):
         2. If expiration dates are the same, older earned points are used first.
         3. Points without any expiration date are used last.
         """
-        def _redeem_from_history_lines(card_id, points_to_redeem):
+        for coupon in redemption_records:
+            card_id = coupon.get('card_id')
+            points_to_redeem = coupon.get('points_to_redeem')
+
             redeemable_history_lines = self.search([
                 ('card_id', '=', card_id),
                 ('available_issued_points', '>', 0),
@@ -98,15 +102,6 @@ class LoyaltyHistory(models.Model):
                 if points_to_redeem == 0:
                     break
 
-        if isinstance(redemption_records, list):
-            for coupon in redemption_records:
-                card_id = coupon.get('card_id')
-                points_to_redeem = coupon.get('points_to_redeem')
-                _redeem_from_history_lines(card_id, points_to_redeem)
-
-        elif isinstance(redemption_records, (float, int)):
-            _redeem_from_history_lines(self.card_id.id, redemption_records)
-
     @api.model
     def _cron_expire_loyalty_points(self):
         """
@@ -126,17 +121,31 @@ class LoyaltyHistory(models.Model):
             'active': False,
         })
 
-    def compensate_negative_card_balance(self, history_lines):
-        for line in history_lines:
-            if line.issued and line.card_id.points < 0:
-                debt = abs(line.card_id.points)
-                repay_amount = min(debt, line.available_issued_points)
-                if repay_amount > 0:
-                    line.available_issued_points -= repay_amount
-                    if line.available_issued_points == 0:
-                        line.active = False
+    def compensate_negative_card_balance(self):
+        """
+        Adjusts this history line if the card balance is negative.
+
+        - Happens when issued points are later cancelled but already redeemed.
+        - Uses this line's available issued points to compensate the card's debt.
+        - Deactivates the history line if emptied.
+        """
+        debt = abs(self.card_id.points)
+        repay_amount = min(debt, self.available_issued_points)
+        self.available_issued_points -= repay_amount
+        if self.available_issued_points == 0:
+            self.active = False
 
     def refund_points_to_issuer_lines(self, card_id, points_to_refund):
+        """
+        Refund points to partially consumed issuer history lines for a given loyalty card.
+
+        1. Fetches all issuer history lines where some points have been consumed.
+        2. Sorts lines to prioritize refunds:
+            - Lines with earliest expiration are refunded first.
+            - For same expiration date, older history lines are prioritized.
+            - Lines without expiration date come last.
+        3. Refunds points to lines sequentially until the requested amount is restored.
+        """
         history_lines = self.with_context(active_test=False).search([
             ('card_id', '=', card_id),
             ('issued', '>', 0),
@@ -147,10 +156,9 @@ class LoyaltyHistory(models.Model):
         for line in history_lines:
             used = line.issued - line.available_issued_points
             refund = min(used, points_to_refund)
-            if refund > 0:
-                line.available_issued_points += refund
-                points_to_refund -= refund
-                if line.available_issued_points > 0 and not line.active:
-                    line.active = True
+            line.available_issued_points += refund
+            points_to_refund -= refund
+            if line.available_issued_points > 0 and not line.active:
+                line.active = True
             if points_to_refund == 0:
                 break

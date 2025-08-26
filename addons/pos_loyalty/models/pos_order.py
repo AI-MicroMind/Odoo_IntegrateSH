@@ -83,7 +83,9 @@ class PosOrder(models.Model):
 
         loyalty_history = self.env['loyalty.history']
         history_lines = loyalty_history.create(history_lines_create_vals)
-        loyalty_history.compensate_negative_card_balance(history_lines)
+        for history_line in history_lines:
+            if history_line.available_issued_points and history_line.card_id.points < 0:
+                history_line.compensate_negative_card_balance()
         if redemption_records:
             loyalty_history.redeem_loyalty_points(redemption_records)
 
