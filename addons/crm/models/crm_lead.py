@@ -1875,6 +1875,18 @@ class CrmLead(models.Model):
                 update_vals['user_id'] = user_ids[idx]
                 self.env['crm.lead'].browse(subset_ids).write(update_vals)
 
+    def _assign_userless_lead_in_team(self):
+        if not self.env['ir.config_parameter'].sudo().get_param('crm.lead.auto.assignment', False) and self.team_id:
+            for team_id, leads in self.grouped('team_id').items():
+                if team_id.user_id:
+                    assign_leads = leads.filtered(lambda lead: not lead.user_id)
+                    assign_leads.user_id = team_id.user_id
+                    for lead in assign_leads:
+                        lead.message_post(
+                            body=_('This new lead was automatically assigned to team leader %s.', lead.user_id.name),
+                            author_id=self.env.ref('base.partner_root').id,
+                        )
+
     # ------------------------------------------------------------
     # MERGE / CONVERT TOOLS
     # ---------------------------------------------------------
@@ -2110,7 +2122,9 @@ class CrmLead(models.Model):
             defaults['priority'] = msg_dict.get('priority')
         defaults.update(custom_values)
 
-        return super().message_new(msg_dict, custom_values=defaults)
+        new_lead = super().message_new(msg_dict, custom_values=defaults)
+        new_lead._assign_userless_lead_in_team()
+        return new_lead
 
     def _message_post_after_hook(self, message, msg_vals):
         if self.email_from and not self.partner_id:
