@@ -21,9 +21,9 @@ patch(Checkout.prototype, {
         this._adaptDeliveryTitles();
     },
 
-    async _selectDeliveryMethod(ev) {
+    async selectDeliveryMethod(ev) {
         this._adaptDeliveryTitles();
-        await super._selectDeliveryMethod(...arguments);
+        await super.selectDeliveryMethod(...arguments);
     },
 
     /**
@@ -33,7 +33,7 @@ patch(Checkout.prototype, {
      */
     async onClickUpdateProduct(ev) {
         await this.waitFor(rpc('/shop/cart/update', {
-            line_id: parseInt(ev.currentarget.dataset.lineId, 10),
+            line_id: parseInt(ev.currentTarget.dataset.lineId, 10),
             product_id: parseInt(ev.currentTarget.dataset.productId, 10),
             quantity: parseInt(ev.currentTarget.dataset.availableQty || 0, 10),
         }));
