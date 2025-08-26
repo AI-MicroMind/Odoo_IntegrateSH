@@ -2,8 +2,9 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
 from datetime import timedelta
+from freezegun import freeze_time
 
-from odoo import fields
+from odoo import fields, Command
 from odoo.addons.stock.tests.common import TestStockCommon
 
 from odoo.tests import Form
@@ -179,3 +180,41 @@ class TestSaleMrpLeadTime(TestStockCommon):
             delta=timedelta(seconds=1),
             msg="Deadline date of manufacturing order should be equal to the deadline of sale picking"
         )
+
+    def test_mutiple_resupply_warehouse_delays(self):
+        """
+        Test the behavior of a sale order with multiple warehouse resupply routes
+        and ensure that manufacturing lead times is made into calculations only once
+        """
+        date = "2025-01-04"
+        with freeze_time(date):
+            self.env.company.write({'manufacturing_lead': 3.0})
+            wh_supply_sale_order = self.env['stock.warehouse'].create({
+                'name': 'wh_supply_sale_order',
+                'code': 'wh_supply_sale_order',
+                'resupply_wh_ids': [self.warehouse_1.id],
+                'manufacture_to_resupply': False,
+            })
+            wh_supply_sale_order.resupply_route_ids.rule_ids[0].procure_method = 'mts_else_mto'
+            wh_supply_sale_order.resupply_route_ids.rule_ids.filtered(
+                lambda r: r.warehouse_id == self.warehouse_1
+            ).procure_method = 'mts_else_mto'
+            routes = [
+                wh_supply_sale_order.resupply_route_ids.id,
+                self.env.ref('stock.route_warehouse0_mto').id,
+                self.warehouse_1.manufacture_pull_id.route_id.id,
+            ]
+            product = self.env['product.product'].create({
+                'name': 'test',
+                'is_storable': True,
+                'route_ids': routes,
+            })
+            order_form = Form(self.env['sale.order'])
+            order_form.partner_id = self.partner_1
+            order_form.warehouse_id = wh_supply_sale_order
+            with order_form.order_line.new() as line:
+                line.product_id = product
+            order = order_form.save()
+            order.action_confirm()
+            self.assertEqual(order.date_order.date(), fields.Date.from_string('2025-01-04'))
+            self.assertEqual(order.mrp_production_ids.date_finished.date(), fields.Date.from_string('2025-01-01'))
