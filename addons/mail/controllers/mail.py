@@ -1,13 +1,18 @@
+import io
 import logging
+import time
 
+from math import floor
+from PIL import Image, ImageFont, ImageDraw
 from werkzeug.urls import url_encode
 from werkzeug.exceptions import Unauthorized
 
 from odoo import _, http
 from odoo.exceptions import AccessError
-from odoo.http import request
+from odoo.http import request, Response
 from odoo.tools import consteq
 from odoo.addons.mail.tools.discuss import add_guest_to_context
+from odoo.tools.misc import file_open
 
 _logger = logging.getLogger(__name__)
 
@@ -244,3 +249,125 @@ class MailController(http.Controller):
         # is the presence of dots, or the prefix m- for models
         model_in_url = model if "." in (model := message.model) else "m-" + model
         return request.redirect(f'/odoo/{model_in_url}/{message.res_id}?highlight_message_id={message.id}')
+
+    # web_editor routes need to be kept otherwise mail already sent won't be able to load icons anymore
+    @http.route([
+        '/web_editor/font_to_img/<icon>',
+        '/web_editor/font_to_img/<icon>/<color>',
+        '/web_editor/font_to_img/<icon>/<color>/<int:size>',
+        '/web_editor/font_to_img/<icon>/<color>/<int:width>x<int:height>',
+        '/web_editor/font_to_img/<icon>/<color>/<int:size>/<int:alpha>',
+        '/web_editor/font_to_img/<icon>/<color>/<int:width>x<int:height>/<int:alpha>',
+        '/web_editor/font_to_img/<icon>/<color>/<bg>',
+        '/web_editor/font_to_img/<icon>/<color>/<bg>/<int:size>',
+        '/web_editor/font_to_img/<icon>/<color>/<bg>/<int:width>x<int:height>',
+        '/web_editor/font_to_img/<icon>/<color>/<bg>/<int:width>x<int:height>/<int:alpha>',
+        '/mail/font_to_img/<icon>',
+        '/mail/font_to_img/<icon>/<color>',
+        '/mail/font_to_img/<icon>/<color>/<int:size>',
+        '/mail/font_to_img/<icon>/<color>/<int:width>x<int:height>',
+        '/mail/font_to_img/<icon>/<color>/<int:size>/<int:alpha>',
+        '/mail/font_to_img/<icon>/<color>/<int:width>x<int:height>/<int:alpha>',
+        '/mail/font_to_img/<icon>/<color>/<bg>',
+        '/mail/font_to_img/<icon>/<color>/<bg>/<int:size>',
+        '/mail/font_to_img/<icon>/<color>/<bg>/<int:width>x<int:height>',
+        '/mail/font_to_img/<icon>/<color>/<bg>/<int:width>x<int:height>/<int:alpha>',
+        ], type='http', auth="none")
+    def export_icon_to_png(self, icon, color='#000', bg=None, size=100, alpha=255, font='/web/static/src/libs/fontawesome/fonts/fontawesome-webfont.ttf', width=None, height=None):
+        """ This method converts an unicode character to an image (using Font
+            Awesome font by default) and is used only for mass mailing because
+            custom fonts are not supported in mail.
+            :param icon : decimal encoding of unicode character
+            :param color : RGB code of the color
+            :param bg : RGB code of the background color
+            :param size : Pixels in integer
+            :param alpha : transparency of the image from 0 to 255
+            :param font : font path
+            :param width : Pixels in integer
+            :param height : Pixels in integer
+
+            :returns PNG image converted from given font
+        """
+        # For custom icons, use the corresponding custom font
+        if icon.isdigit():
+            if int(icon) == 57467:
+                font = "/web/static/fonts/tiktok_only.woff"
+            elif int(icon) == 61593:  # F099
+                icon = "59392"  # E800
+                font = "/web/static/fonts/twitter_x_only.woff"
+            elif int(icon) == 61569:  # F081
+                icon = "59395"  # E803
+                font = "/web/static/fonts/twitter_x_only.woff"
+
+        size = max(width, height, 1) if width else size
+        width = width or size
+        height = height or size
+        # Make sure we have at least size=1
+        width = max(1, min(width, 512))
+        height = max(1, min(height, 512))
+        # Initialize font
+        if font.startswith('/'):
+            font = font[1:]
+        font_obj = ImageFont.truetype(file_open(font, 'rb'), height)
+
+        # if received character is not a number, keep old behaviour (icon is character)
+        icon = chr(int(icon)) if icon.isdigit() else icon
+
+        # Background standardization
+        if bg is not None and bg.startswith('rgba'):
+            bg = bg.replace('rgba', 'rgb')
+            bg = ','.join(bg.split(',')[:-1]) + ')'
+
+        # Convert the opacity value compatible with PIL Image color (0 to 255)
+        # when color specifier is 'rgba'
+        if color is not None and color.startswith('rgba'):
+            *rgb, a = color.strip(')').split(',')
+            opacity = str(floor(float(a) * 255))
+            color = ','.join([*rgb, opacity]) + ')'
+
+        # Determine the dimensions of the icon
+        image = Image.new("RGBA", (width, height), color)
+        draw = ImageDraw.Draw(image)
+
+        if hasattr(draw, 'textbbox'):
+            box = draw.textbbox((0, 0), icon, font=font_obj)
+            left = box[0]
+            top = box[1]
+            boxw = box[2] - box[0]
+            boxh = box[3] - box[1]
+        else:  # pillow < 8.00 (Focal)
+            left, top, _right, _bottom = image.getbbox()
+            boxw, boxh = draw.textsize(icon, font=font_obj)
+
+        draw.text((0, 0), icon, font=font_obj)
+
+        # Create an alpha mask
+        imagemask = Image.new("L", (boxw, boxh), 0)
+        drawmask = ImageDraw.Draw(imagemask)
+        drawmask.text((-left, -top), icon, font=font_obj, fill=255)
+
+        # Create a solid color image and apply the mask
+        if color.startswith('rgba'):
+            color = color.replace('rgba', 'rgb')
+            color = ','.join(color.split(',')[:-1]) + ')'
+        iconimage = Image.new("RGBA", (boxw, boxh), color)
+        iconimage.putalpha(imagemask)
+
+        # Create output image
+        outimage = Image.new("RGBA", (boxw, height), bg or (0, 0, 0, 0))
+        outimage.paste(iconimage, (left, top), iconimage)
+
+        # output image
+        output = io.BytesIO()
+        outimage.save(output, format="PNG")
+        response = Response()
+        response.mimetype = 'image/png'
+        response.data = output.getvalue()
+        response.headers['Cache-Control'] = 'public, max-age=604800'
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        response.headers['Access-Control-Allow-Methods'] = 'GET, POST'
+        response.headers['Connection'] = 'close'
+        response.headers['Date'] = time.strftime("%a, %d-%b-%Y %T GMT", time.gmtime())
+        response.headers['Expires'] = time.strftime("%a, %d-%b-%Y %T GMT", time.gmtime(time.time() + 604800 * 60))
+
+        return response
