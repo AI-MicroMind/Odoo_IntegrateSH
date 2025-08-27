@@ -96,7 +96,10 @@ export class EditorOverlay extends Component {
             ...this.props.positionOptions,
             onPositioned: (el, solution) => {
                 this.props.positionOptions?.onPositioned?.(el, solution);
-                this.updateVisibility(el, solution, container);
+                // Update overlay visibility
+                el.style.visibility = this.shouldBeVisible(el, solution, container)
+                    ? "visible"
+                    : "hidden";
             },
         };
         position = usePosition("root", getTarget, positionOptions);
@@ -141,14 +144,41 @@ export class EditorOverlay extends Component {
         return this.rangeElement;
     }
 
-    updateVisibility(overlayElement, solution, container) {
+    /**
+     * @param {HTMLElement} overlayElement
+     * @param {Object} solution
+     * @param {HTMLElement} container
+     */
+    shouldBeVisible(overlayElement, solution, container) {
         // @todo: mobile tests rely on a visible (yet overflowing) toolbar
         // Remove this once the mobile toolbar is fixed?
         if (this.env.isSmall) {
-            return;
+            return true;
         }
         const containerRect = container.getBoundingClientRect();
-        overlayElement.style.visibility = solution.top >= containerRect.top ? "visible" : "hidden";
+        const overflowsTop = solution.top < containerRect.top;
+        const overflowsBottom = solution.top + overlayElement.offsetHeight > containerRect.bottom;
+        const canFlip = this.props.positionOptions?.flip ?? true;
+        if (overflowsTop) {
+            if (overflowsBottom) {
+                // Overlay is bigger than the cointainer. Hiding it would it
+                // make always invisible.
+                return true;
+            }
+            if (solution.direction === "top" && canFlip) {
+                // Scrolling down will make overlay eventually flip and no longer overflow
+                return true;
+            }
+            return false;
+        }
+        if (overflowsBottom) {
+            if (solution.direction === "bottom" && canFlip) {
+                // Scrolling up will make overlay eventually flip and no longer overflow
+                return true;
+            }
+            return false;
+        }
+        return true;
     }
 }
 
