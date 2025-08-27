@@ -18,7 +18,7 @@
         <field name="name">stock.forecast.graph</field>
         <field name="model">report.stock.quantity</field>
         <field name="arch" type="xml">
-            <graph string="Forecasted Report" sample="1" type="line" stacked="0" disable_linking="1" js_class="stock_report_graph_view">
+            <graph string="Forecasted Report" sample="1" type="line" stacked="0" disable_linking="1" js_class="stock_forecasted_graph">
                 <field name="date" interval="day"/>
                 <field name="product_id"/>
                 <field name="product_qty" type="measure"/>
@@ -38,7 +38,7 @@
                     <filter string="Date" name="groupby_day" context="{'group_by': 'date:day'}"/>
                     <filter string="Product" name="groupby_product" domain="[('product_id', '!=', False)]"  context="{'group_by': 'product_id'}"/>
                 </group>
-                <searchpanel view_types="graph"> <!-- Doesn't show up if view_types isn't specified... -__-" -->
+                <searchpanel view_types="graph"> <!-- Doesn't show up if view_types isn't specified -->
                     <field name="warehouse_id" icon="fa-filter" groups="stock.group_stock_multi_locations" string="Warehouse"/>
                     <field name="product_category_id" icon="fa-filter" string="Product Category"/>
                 </searchpanel>
