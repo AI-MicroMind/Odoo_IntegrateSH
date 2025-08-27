@@ -47,14 +47,18 @@ class StockMove(models.Model):
         self.ensure_one()
         return self.location_dest_id.usage == 'production' and self.location_id._should_be_valued()
 
+    def get_svl_without_landed_cost(self):
+        return self.stock_valuation_layer_ids
+
     def _create_out_svl(self, forced_quantity=None):
         svls = super()._create_out_svl(forced_quantity)
         unbuild_svls = svls.filtered('stock_move_id.unbuild_id')
         unbuild_cost_correction_move_list = list()
         for svl in unbuild_svls:
-            build_time_unit_cost = svl.stock_move_id.unbuild_id.mo_id.move_finished_ids.filtered(
+            build_time_svl = svl.stock_move_id.unbuild_id.mo_id.move_finished_ids.filtered(
                 lambda m: m.product_id == svl.product_id
-            ).stock_valuation_layer_ids.unit_cost
+            ).get_svl_without_landed_cost()
+            build_time_unit_cost = build_time_svl.unit_cost
             unbuild_difference = svl.unit_cost - build_time_unit_cost
             if svl.product_id.valuation == 'real_time' and not svl.currency_id.is_zero(unbuild_difference):
                 product_accounts = svl.product_id.product_tmpl_id.get_product_accounts()
