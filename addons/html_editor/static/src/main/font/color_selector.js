@@ -26,7 +26,7 @@ export class ColorSelector extends Component {
     };
     static defaultProps = {
         themeColorPrefix: "",
-    }
+    };
 
     setup() {
         this.state = useState({});
@@ -62,6 +62,7 @@ export class ColorSelector extends Component {
                 themeColorPrefix: this.props.themeColorPrefix,
             },
             {
+                env: this.env,
                 onClose: () => {
                     this.props.applyColorResetPreview();
                     this.props.onClose();
