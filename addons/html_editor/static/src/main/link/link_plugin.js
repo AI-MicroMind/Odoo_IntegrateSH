@@ -398,11 +398,15 @@ export class LinkPlugin extends Plugin {
         if (this.getResource("link_compatible_selection_predicates").some((p) => p())) {
             return true;
         }
-        const linksInSelection = this.dependencies.selection
-            .getTargetedNodes()
-            .filter((n) => n.tagName === "A");
         const targetedNodes = this.dependencies.selection.getTargetedNodes();
+        const linksInSelection = targetedNodes.filter((n) => n.tagName === "A");
+        const topLevelBlocks = targetedNodes.filter(
+            (node) =>
+                isBlock(node) &&
+                !targetedNodes.some((other) => other !== node && other.contains?.(node))
+        );
         return (
+            topLevelBlocks.length < 2 &&
             linksInSelection.length < 2 &&
             // Prevent a link across sibling blocks:
             !targetedNodes.some((node) => {
