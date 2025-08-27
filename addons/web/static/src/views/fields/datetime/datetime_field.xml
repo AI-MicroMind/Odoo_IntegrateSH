@@ -20,6 +20,7 @@
                 <t t-if="picker.activeInput !== startDateField and values[0]">
                     <button 
                         t-ref="start-date" 
+                        t-att-title="getFormattedValue(0, true)"
                         t-att-id="showSeparator ? props.endDateField and props.id : props.id"
                         t-on-focus="() => picker.activeInput = startDateField"
                         t-att-data-field="startDateField"
@@ -66,6 +67,7 @@
                     <t t-if="picker.activeInput !== endDateField and values[1]">
                         <button 
                             t-ref="end-date" 
+                            t-att-title="getFormattedValue(1, true)"
                             t-on-focus="() => picker.activeInput = endDateField" 
                             t-att-id="props.startDateField and props.id"
                             t-att-data-field="endDateField"
