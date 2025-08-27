@@ -1187,29 +1187,6 @@ class PurchaseOrder(models.Model):
         for line, date in updated_dates:
             line._update_date_planned(date)
 
-    def _update_order_line_uom(self, product_id, quantity, **kwargs):
-        """ Update purchase order line information for a given product or create
-        a new one if none exists yet.
-        :param int product_id: The product, as a `product.product` id.
-        :return: The unit price of the product, based on the pricelist of the
-                 purchase order and the quantity selected.
-        :rtype: float
-        """
-        self.ensure_one()
-        pol = self.order_line.filtered(lambda line: line.product_id.id == product_id)
-        product = self.env['product.product'].browse(product_id)
-        uom = product.uom_id
-        if len(pol) == 1:
-            uom = pol.product_uom_id
-        else:
-            seller = product._select_seller(
-                partner_id=self.partner_id,
-                quantity=1,
-                date=self.date_order.date() if self.date_order else fields.Date.context_today(self)
-            )
-            uom = seller.product_uom_id if seller else uom
-        return {'id': uom.id, 'display_name': uom.display_name}
-
     def _update_order_line_info(self, product_id, quantity, **kwargs):
         """ Update purchase order line information for a given product or create
         a new one if none exists yet.
