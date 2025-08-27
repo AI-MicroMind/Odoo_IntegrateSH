@@ -2,7 +2,7 @@
 <templates xml:space="preserve">
 
 <t t-name="website.InstagramOption">
-    <BuilderRow label.translate="Instagram Page" tooltip.translate="'Your instagram page must be public to be integrated into an Odoo website.'">
+    <BuilderRow label.translate="Instagram Page" tooltip.translate="Your instagram page must be public to be integrated into an Odoo website.">
         <BuilderTextInput action="'instagramPage'" placeholder="'your instagram account'" preview="false" prefix="'@'"/>
     </BuilderRow>
 </t>

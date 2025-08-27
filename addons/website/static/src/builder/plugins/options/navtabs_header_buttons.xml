@@ -6,14 +6,14 @@
             title.translate="Add Tab"
             aria-label="Add Tab"
             t-on-click="addItem">
-        <span class="fa fa-fw fa-plus"/>
+        <span class="oi fa-fw oi-plus mt-1"/>
     </button>
     <button class="btn py-0 px-1"
             t-att-class="state.tabEls.length gt 2 ? 'btn-danger' : 'disabled text-muted'"
             title="Remove Tab"
             aria-label="Remove Tab"
             t-on-click="removeItem">
-        <span class="fa fa-fw fa-minus"/>
+        <span class="oi fa-fw oi-minus mt-1"/>
     </button>
 </t>
 

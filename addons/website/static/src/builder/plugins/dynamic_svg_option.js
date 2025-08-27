@@ -10,7 +10,9 @@ export class DynamicSvgOption extends BaseOptionComponent {
         this.title = {
             c1: _t("Change primary color"),
             c2: _t("Change secondary color"),
+            c3: _t("Change color"),
             c4: _t("Change accent color"),
+            c5: _t("Change color"),
         };
         this.domState = useDomState((imgEl) => {
             const colors = {};
