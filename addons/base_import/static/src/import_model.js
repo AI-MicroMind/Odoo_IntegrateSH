@@ -78,13 +78,14 @@ const strftimeToHumanFormat = memoize(function strftimeToHumanFormat(value) {
  *
  */
 export class BaseImportModel {
-    constructor({ env, resModel, context, orm }) {
+    constructor({ env, context, orm, actionService }) {
         this.id = 1;
         this.env = env;
         this.orm = orm;
+        this.actionService = actionService;
+
         this.handleInterruption = false;
 
-        this.resModel = resModel;
         this.context = context || {};
 
         this.fields = [];
@@ -230,7 +231,20 @@ export class BaseImportModel {
         mainComponentRegistry.remove("ImportBlockUI");
     }
 
+    async inferAction() {
+        this.action = await this.actionService.currentAction;
+        if (this.action) {
+            this.resModel = this.action.res_model || this.action.model_name;
+        }
+    }
+
     async init() {
+        await this.inferAction();
+        if (!this.action) {
+            // If we don't have an action, we redirect to the default app.
+            this.env.bus.trigger("WEBCLIENT:LOAD_DEFAULT_APP");
+            return;
+        }
         [this.importTemplates, this.id] = await Promise.all([
             this.orm.call(this.resModel, "get_import_templates", [], {
                 context: this.context,
@@ -863,6 +877,8 @@ export class BaseImportModel {
 /**
  * @returns {BaseImportModel}columns
  */
-export function useImportModel({ env, resModel, context, orm }) {
-    return useState(new BaseImportModel({ env, resModel, context, orm }));
+export function useImportModel({ env, context }) {
+    const orm = useService("orm");
+    const actionService = useService("action");
+    return useState(new BaseImportModel({ env, context, orm, actionService }));
 }
