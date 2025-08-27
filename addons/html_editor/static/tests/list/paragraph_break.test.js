@@ -6,12 +6,12 @@ import { insertText, splitBlock } from "../_helpers/user_actions";
 const base64Img =
     "data:image/png;base64, iVBORw0KGgoAAAANSUhEUgAAAAUA\n        AAAFCAYAAACNbyblAAAAHElEQVQI12P4//8/w38GIAXDIBKE0DHxgljNBAAO\n            9TXL0Y4OHwAAAABJRU5ErkJggg==";
 
-before(() => {
-    return document.fonts.add(new FontFace(
-        "Roboto",
-        "url(/web/static/fonts/google/Roboto/Roboto-Regular.ttf)",
-    )).ready;
-});
+before(
+    () =>
+        document.fonts.add(
+            new FontFace("Roboto", "url(/web/static/fonts/google/Roboto/Roboto-Regular.ttf)")
+        ).ready
+);
 
 describe("Selection collapsed", () => {
     describe("Ordered", () => {
@@ -155,6 +155,12 @@ describe("Selection collapsed", () => {
                     contentBefore: "<ol><li><p>[]<br></p></li></ol>",
                     stepFunction: splitBlock,
                     contentAfter: "<p>[]<br></p>",
+                });
+                await testEditor({
+                    contentBefore: "<ol><li>ab</li><li><p>[]<br></p><ol><li>cd</li></ol></li></ol>",
+                    stepFunction: splitBlock,
+                    contentAfter:
+                        '<ol><li>ab</li></ol><p>[]<br></p><ol><li class="oe-nested"><ol><li>cd</li></ol></li></ol>',
                 });
             });
 
@@ -327,6 +333,12 @@ describe("Selection collapsed", () => {
                     contentBefore: "<ul><li><p>[]<br></p></li></ul>",
                     stepFunction: splitBlock,
                     contentAfter: "<p>[]<br></p>",
+                });
+                await testEditor({
+                    contentBefore: "<ul><li>ab</li><li><p>[]<br></p><ul><li>cd</li></ul></li></ul>",
+                    stepFunction: splitBlock,
+                    contentAfter:
+                        '<ul><li>ab</li></ul><p>[]<br></p><ul><li class="oe-nested"><ul><li>cd</li></ul></li></ul>',
                 });
             });
 
@@ -547,6 +559,13 @@ describe("Selection collapsed", () => {
                         '<ul class="o_checklist"><li class="o_checked"><p>[]<br></p></li></ul>',
                     stepFunction: splitBlock,
                     contentAfter: "<p>[]<br></p>",
+                });
+                await testEditor({
+                    contentBefore:
+                        '<ul class="o_checklist"><li>ab</li><li><p>[]<br></p><ul class="o_checklist"><li>cd</li></ul></li></ul>',
+                    stepFunction: splitBlock,
+                    contentAfter:
+                        '<ul class="o_checklist"><li>ab</li></ul><p>[]<br></p><ul class="o_checklist"><li class="oe-nested"><ul class="o_checklist"><li>cd</li></ul></li></ul>',
                 });
             });
 
