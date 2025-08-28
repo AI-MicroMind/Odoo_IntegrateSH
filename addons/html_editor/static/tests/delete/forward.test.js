@@ -5,11 +5,7 @@ import { getContent } from "../_helpers/selection";
 import { deleteForward, insertText, tripleClick } from "../_helpers/user_actions";
 import { EMBEDDED_COMPONENT_PLUGINS, MAIN_PLUGINS } from "@html_editor/plugin_sets";
 import { animationFrame } from "@odoo/hoot-dom";
-import {
-    compareHighlightedContent,
-    wrapInPreWithData,
-    patchPrism,
-} from "../_helpers/syntax_highlighting";
+import { compareHighlightedContent, patchPrism } from "../_helpers/syntax_highlighting";
 import { MAIN_EMBEDDINGS } from "@html_editor/others/embedded_components/embedding_sets";
 
 /**
@@ -755,7 +751,7 @@ describe("Selection collapsed", () => {
                     contentBeforeEdit: { highlightedValue: "abcd" },
                     stepFunction: testDeleteInCodeBlock(2), // "ab[]cd"
                     contentAfterEdit: { highlightedValue: "abd", textareaRange: 2 },
-                    contentAfter: wrapInPreWithData("abd") + "[]",
+                    contentAfter: `<pre data-language-id="plaintext">abd</pre>[]`,
                     config: configWithEmbeddings,
                 });
             });
@@ -770,7 +766,7 @@ describe("Selection collapsed", () => {
                         highlightedValue: "     abd",
                         textareaRange: 7,
                     },
-                    contentAfter: wrapInPreWithData("     abd") + "[]",
+                    contentAfter: `<pre data-language-id="plaintext">     abd</pre>[]`,
                     config: configWithEmbeddings,
                 });
             });
@@ -785,7 +781,7 @@ describe("Selection collapsed", () => {
                         highlightedValue: "abd     ",
                         textareaRange: 2,
                     },
-                    contentAfter: wrapInPreWithData("abd     ") + "[]",
+                    contentAfter: `<pre data-language-id="plaintext">abd     </pre>[]`,
                     config: configWithEmbeddings,
                 });
             });
@@ -800,7 +796,7 @@ describe("Selection collapsed", () => {
                         highlightedValue: "     abd     ",
                         textareaRange: 7,
                     },
-                    contentAfter: wrapInPreWithData("     abd     ") + "[]",
+                    contentAfter: `<pre data-language-id="plaintext">     abd     </pre>[]`,
                     config: configWithEmbeddings,
                 });
             });
@@ -815,7 +811,7 @@ describe("Selection collapsed", () => {
                         highlightedValue: "    ab",
                         textareaRange: 2,
                     },
-                    contentAfter: wrapInPreWithData("    ab") + "[]",
+                    contentAfter: `<pre data-language-id="plaintext">    ab</pre>[]`,
                     config: configWithEmbeddings,
                 });
             });
@@ -827,7 +823,7 @@ describe("Selection collapsed", () => {
                     contentBeforeEdit: { highlightedValue: "ab\ncd" },
                     stepFunction: testDeleteInCodeBlock(2), // "ab[]\ncd"
                     contentAfterEdit: { highlightedValue: "abcd", textareaRange: 2 },
-                    contentAfter: wrapInPreWithData("abcd") + "[]",
+                    contentAfter: `<pre data-language-id="plaintext">abcd</pre>[]`,
                     config: configWithEmbeddings,
                 });
             });
@@ -845,7 +841,7 @@ describe("Selection collapsed", () => {
                         await testDeleteInCodeBlock(0)(editor); // "[] ab"
                     },
                     contentAfterEdit: { highlightedValue: "ab", textareaRange: 0 },
-                    contentAfter: wrapInPreWithData("ab") + "[]",
+                    contentAfter: `<pre data-language-id="plaintext">ab</pre>[]`,
                     config: configWithEmbeddings,
                 });
             });
@@ -863,7 +859,7 @@ describe("Selection collapsed", () => {
                         await testDeleteInCodeBlock(2)(editor); // "ab[] "
                     },
                     contentAfterEdit: { highlightedValue: "ab", textareaRange: 2 },
-                    contentAfter: wrapInPreWithData("ab") + "[]",
+                    contentAfter: `<pre data-language-id="plaintext">ab</pre>[]`,
                     config: configWithEmbeddings,
                 });
             });

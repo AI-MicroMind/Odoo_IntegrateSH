@@ -113,9 +113,6 @@ export const patchPrism = () => {
     });
 };
 
-export const wrapInPreWithData = (html, language = "plaintext") =>
-    `<pre data-language-id="${language}">${html}</pre>`;
-
 /**
  * Test that the document selection is targeting the given `<textarea>` element,
  * that the focus is in it, that is value is the given value, and that its range

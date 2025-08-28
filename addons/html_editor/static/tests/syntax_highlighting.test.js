@@ -4,7 +4,6 @@ import { animationFrame, click, pointerUp, press, queryOne, waitFor } from "@odo
 import { insertText, splitBlock } from "./_helpers/user_actions";
 import {
     compareHighlightedContent,
-    wrapInPreWithData,
     patchPrism,
     testTextareaRange,
 } from "./_helpers/syntax_highlighting";
@@ -48,7 +47,7 @@ test("starting edition with a pre activates syntax highlighting", async () => {
         contentBeforeEdit: { highlightedValue: "some code" },
         stepFunction: async () => press(["ctrl", "z"]),
         contentAfterEdit: { highlightedValue: "some code" }, // Undo did nothing.
-        contentAfter: wrapInPreWithData("some code"),
+        contentAfter: `<pre data-language-id="plaintext">some code</pre>`,
         config: configWithEmbeddings,
     });
 });
@@ -94,7 +93,7 @@ test("starting edition with a pre activates syntax highlighting (with dataset va
             language: "javascript",
             textareaRange: 12, // "Hello world![]"
         }, // Undo did nothing.
-        contentAfter: wrapInPreWithData("Hello world!", "javascript") + "[]",
+        contentAfter: `<pre data-language-id="javascript">Hello world!</pre>[]`,
         config: configWithEmbeddings,
     });
 });
@@ -120,7 +119,7 @@ test("inserting a code block activates syntax highlighting plugin, typing trigge
             highlightedValue: "abcd",
             textareaRange: 4,
         }, // The change of value in the textarea is reflected in the pre.
-        contentAfter: wrapInPreWithData("abcd") + "[]",
+        contentAfter: `<pre data-language-id="plaintext">abcd</pre>[]`,
         config: configWithEmbeddings,
     });
 });
@@ -134,7 +133,7 @@ test("inserting an empty code block activates syntax highlighting plugin with an
             highlightedValue: "",
             textareaRange: 0,
         },
-        contentAfter: wrapInPreWithData("<br>") + "[]",
+        contentAfter: `<pre data-language-id="plaintext"><br></pre>[]`,
         config: configWithEmbeddings,
     });
 });
@@ -164,7 +163,7 @@ test("inserting a code block in an empty paragraph with a style placeholder acti
                 textareaRange: 0,
             },
         ],
-        contentAfter: "<p><br></p>" + wrapInPreWithData("<br>") + "[]",
+        contentAfter: "<p><br></p>" + `<pre data-language-id="plaintext"><br></pre>[]`,
         config: configWithEmbeddings,
     });
 });
@@ -183,7 +182,7 @@ test("changing languages in a code block changes its highlighting", async () => 
             language: "javascript",
             textareaRange: 9,
         },
-        contentAfter: wrapInPreWithData("some code", "javascript") + "[]",
+        contentAfter: `<pre data-language-id="javascript">some code</pre>[]`,
         config: configWithEmbeddings,
     });
 });
@@ -200,7 +199,7 @@ test("should fill an empty pre", async () => {
             await press("backspace");
         },
         contentAfterEdit: { highlightedValue: "", textareaRange: 0 }, // Note: the BR is outside the highlight.
-        contentAfter: wrapInPreWithData("<br>") + "[]",
+        contentAfter: `<pre data-language-id="plaintext"><br></pre>[]`,
         config: configWithEmbeddings,
     });
 });
@@ -215,7 +214,7 @@ test("the textarea should never contains zws", async () => {
             await click(textarea);
         },
         contentAfterEdit: { highlightedValue: "abc", textareaRange: 3 },
-        contentAfter: wrapInPreWithData("abc") + "[]",
+        contentAfter: `<pre data-language-id="plaintext">abc</pre>[]`,
         config: configWithEmbeddings,
     });
 });
@@ -254,7 +253,7 @@ test("can copy content with the copy button", async () => {
             highlightedValue: "abcd",
             textareaRange: 4,
         },
-        contentAfter: wrapInPreWithData("abcd") + "[]",
+        contentAfter: `<pre data-language-id="plaintext">abcd</pre>[]`,
         config: configWithEmbeddings,
     });
 });
@@ -274,7 +273,7 @@ test("tab in code block inserts 4 spaces", async () => {
             highlightedValue: `co    de`,
             textareaRange: 6, // "co    []de"
         },
-        contentAfter: wrapInPreWithData("co    de") + "[]",
+        contentAfter: `<pre data-language-id="plaintext">co    de</pre>[]`,
         config: configWithEmbeddings,
     });
 });
@@ -295,7 +294,10 @@ test("tab in selection in code block indents each selected line", async () => {
             highlightedValue: valueAfter,
             textareaRange: [5, 19], // "    a[\n    b c\n     ]d"
         },
-        contentAfter: wrapInPreWithData(valueAfter.replaceAll("\n", "<br>")) + "[]",
+        contentAfter: `<pre data-language-id="plaintext">${valueAfter.replaceAll(
+            "\n",
+            "<br>"
+        )}</pre>[]`,
         config: configWithEmbeddings,
     });
 });
@@ -328,7 +330,10 @@ test("shift+tab in code block outdents the current line", async () => {
             highlightedValue: valueAfter,
             textareaRange: 15, // "    some\nco    []de\n    for you"
         },
-        contentAfter: wrapInPreWithData(valueAfter.replaceAll("\n", "<br>")) + "[]",
+        contentAfter: `<pre data-language-id="plaintext">${valueAfter.replaceAll(
+            "\n",
+            "<br>"
+        )}</pre>[]`,
         config: configWithEmbeddings,
     });
 });
@@ -360,7 +365,7 @@ test("shift+tab in selection in code block outdents each selected line", async (
             textareaRange: [1, 6], // "a[\nb c\n]d"
         },
         config: configWithEmbeddings,
-        contentAfter: wrapInPreWithData("a<br>b c<br>d") + "[]",
+        contentAfter: `<pre data-language-id="plaintext">a<br>b c<br>d</pre>[]`,
     });
 });
 
