@@ -554,8 +554,8 @@ class AccountTax(models.Model):
         when using `like` or `ilike`.
         """
         def preprocess_name(cond):
-            if cond.field_expr == 'name' and cond.operator in ('like', 'ilike') and isinstance(cond.value, str):
-                return Domain('name', cond.operator, AccountTax._parse_name_search(cond.value))
+            if cond.field_expr == 'display_name' and cond.operator in ('like', 'ilike') and isinstance(cond.value, str):
+                return Domain('display_name', cond.operator, AccountTax._parse_name_search(cond.value))
             return cond
         domain = Domain(domain).map_conditions(preprocess_name)
         return super()._search(domain, offset, limit, order)
