@@ -17,8 +17,8 @@ class CountdownOptionPlugin extends Plugin {
             }),
             withSequence(SNIPPET_SPECIFIC_END, {
                 template: "website.CountdownInlineOptionStyle",
-                selector: ".s_countdown_inline",
-                applyTo: ".s_countdown_inline_wrapper",
+                selector: ".s_countdown",
+                applyTo: ".s_countdown_container",
             }),
         ],
         so_content_addition_selector: [".s_countdown"],
@@ -172,13 +172,40 @@ export class SetLayoutAction extends BaseCountdownAction {
         return this.isLayoutApplied(context);
     }
 }
+
 class SelectCountdownInlineTemplateAction extends BuilderAction {
     static id = "selectCountdownInlineTemplate";
-    apply({ editingElement, value }) {
-        editingElement.dataset.textInlineTemplate = value;
+    static dependencies = ["builderActions"];
+
+    async prepare({ actionParam }) {
+        const getAction = this.dependencies.builderActions.getAction;
+        await getAction("selectTemplate").prepare({ actionParam: actionParam });
     }
-    isApplied({ editingElement, value }) {
-        return editingElement.dataset.textInlineTemplate === value;
+
+    isApplied({ editingElement, params: { templateClass } }) {
+        if (templateClass) {
+            return !!editingElement.querySelector(`.${templateClass}`);
+        }
+        return true;
+    }
+
+    apply(action) {
+        const getAction = this.dependencies.builderActions.getAction;
+        getAction("selectTemplate").apply(action);
+        // Reset the monospace font option if we select a template that doesn't provide it.
+        const isDefaultOrTextTemplate = ["o_template_default", "o_template_text"].includes(
+            action.params.templateClass
+        );
+        const hasMonospaceFont =
+            action.editingElement.parentElement.classList.contains("o_count_monospace");
+        if (hasMonospaceFont && isDefaultOrTextTemplate) {
+            action.editingElement.parentElement.classList.remove("o_count_monospace");
+        }
+    }
+
+    clean(action) {
+        const getAction = this.dependencies.builderActions.getAction;
+        return getAction("selectTemplate").clean(action);
     }
 }
 
