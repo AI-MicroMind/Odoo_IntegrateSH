@@ -766,6 +766,7 @@ class DiscussChannel(models.Model):
                  WHERE partner.active IS TRUE
                        AND partner.email != %(email)s
                        AND partner.id IN %(partner_ids)s AND partner.id != %(author_id)s
+                       AND (partner_share IS TRUE OR users.notification_type != 'email')
                 """,
                 email=email_from or "",
                 partner_ids=tuple(pids),
