@@ -421,6 +421,10 @@ class PaymentProvider(models.Model):
         pms_to_activate = default_pms.filtered(lambda pm: not (
             pm.support_manual_capture == 'none' and pm.provider_ids & manual_capture_providers
         ))
+        # Filter out brands that have a primary payment method that is not going to be activated.
+        pms_to_activate = pms_to_activate.filtered(lambda pm: (
+            not pm.primary_payment_method_id or pm.primary_payment_method_id in pms_to_activate
+        ))
         if pms_to_activate:
             pms_to_activate.active = True
 
