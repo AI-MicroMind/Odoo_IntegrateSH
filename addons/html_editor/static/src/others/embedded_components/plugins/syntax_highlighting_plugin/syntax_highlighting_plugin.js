@@ -76,12 +76,12 @@ export class SyntaxHighlightingPlugin extends Plugin {
             // Save only the `<pre>` element, with information to rebuild the
             // embedded component, so the saved DOM is independent of this plugin.
             const pre = codeBlock.querySelector("pre");
-            pre.dataset.syntaxHighlightingValue = codeBlock.dataset.syntaxHighlightingValue;
+            const value = codeBlock.dataset.syntaxHighlightingValue;
             pre.dataset.languageId = codeBlock.dataset.languageId;
             codeBlock.before(pre);
             codeBlock.remove();
             // Remove highlighting.
-            pre.textContent = pre.dataset.syntaxHighlightingValue;
+            pre.textContent = value;
             newlinesToLineBreaks(pre);
         }
     }
@@ -109,9 +109,6 @@ export class SyntaxHighlightingPlugin extends Plugin {
             });
             // Transfer the data from the `<pre>` element back to the embedded
             // component (see `cleanForSave`).
-            if (pre.hasAttribute("data-syntax-highlighting-value")) {
-                codeBlock.dataset.syntaxHighlightingValue = pre.dataset.syntaxHighlightingValue;
-            }
             if (pre.hasAttribute("data-language-id")) {
                 codeBlock.dataset.languageId = pre.dataset.languageId;
             }

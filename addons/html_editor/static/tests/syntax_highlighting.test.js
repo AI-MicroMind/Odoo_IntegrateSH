@@ -10,7 +10,6 @@ import {
 } from "./_helpers/syntax_highlighting";
 import { patchWithCleanup } from "@web/../tests/web_test_helpers";
 import { browser } from "@web/core/browser/browser";
-import { unformat } from "./_helpers/format";
 import { setupEditor, testEditor } from "./_helpers/editor";
 import { EMBEDDED_COMPONENT_PLUGINS, MAIN_PLUGINS } from "@html_editor/plugin_sets";
 import { MAIN_EMBEDDINGS } from "@html_editor/others/embedded_components/embedding_sets";
@@ -57,10 +56,7 @@ test("starting edition with a pre activates syntax highlighting", async () => {
 test("starting edition with a pre activates syntax highlighting (with dataset values)", async () => {
     await testEditor({
         compareFunction: compareHighlightedContent,
-        contentBefore: unformat(
-            `<pre data-syntax-highlighting-value="Hello world!"
-            data-language-id="javascript"></pre>`
-        ),
+        contentBefore: `<pre data-language-id="javascript">Hello world!</pre>`,
         // The DIV should now be filled with a highlighted pre and a textarea,
         // the respective values of which match the dataset.
         contentBeforeEdit: {
@@ -98,7 +94,7 @@ test("starting edition with a pre activates syntax highlighting (with dataset va
             language: "javascript",
             textareaRange: 12, // "Hello world![]"
         }, // Undo did nothing.
-        contentAfter: wrapInPreWithData("Hello world!", { language: "javascript" }) + "[]",
+        contentAfter: wrapInPreWithData("Hello world!", "javascript") + "[]",
         config: configWithEmbeddings,
     });
 });
@@ -138,7 +134,7 @@ test("inserting an empty code block activates syntax highlighting plugin with an
             highlightedValue: "",
             textareaRange: 0,
         },
-        contentAfter: wrapInPreWithData("", { html: "<br>" }) + "[]",
+        contentAfter: wrapInPreWithData("<br>") + "[]",
         config: configWithEmbeddings,
     });
 });
@@ -168,7 +164,7 @@ test("inserting a code block in an empty paragraph with a style placeholder acti
                 textareaRange: 0,
             },
         ],
-        contentAfter: "<p><br></p>" + wrapInPreWithData("", { html: "<br>" }) + "[]",
+        contentAfter: "<p><br></p>" + wrapInPreWithData("<br>") + "[]",
         config: configWithEmbeddings,
     });
 });
@@ -187,7 +183,7 @@ test("changing languages in a code block changes its highlighting", async () => 
             language: "javascript",
             textareaRange: 9,
         },
-        contentAfter: wrapInPreWithData("some code", { language: "javascript" }) + "[]",
+        contentAfter: wrapInPreWithData("some code", "javascript") + "[]",
         config: configWithEmbeddings,
     });
 });
@@ -204,7 +200,7 @@ test("should fill an empty pre", async () => {
             await press("backspace");
         },
         contentAfterEdit: { highlightedValue: "", textareaRange: 0 }, // Note: the BR is outside the highlight.
-        contentAfter: wrapInPreWithData("", { html: "<br>" }) + "[]",
+        contentAfter: wrapInPreWithData("<br>") + "[]",
         config: configWithEmbeddings,
     });
 });
@@ -299,8 +295,7 @@ test("tab in selection in code block indents each selected line", async () => {
             highlightedValue: valueAfter,
             textareaRange: [5, 19], // "    a[\n    b c\n     ]d"
         },
-        contentAfter:
-            wrapInPreWithData(valueAfter, { html: valueAfter.replaceAll("\n", "<br>") }) + "[]",
+        contentAfter: wrapInPreWithData(valueAfter.replaceAll("\n", "<br>")) + "[]",
         config: configWithEmbeddings,
     });
 });
@@ -333,8 +328,7 @@ test("shift+tab in code block outdents the current line", async () => {
             highlightedValue: valueAfter,
             textareaRange: 15, // "    some\nco    []de\n    for you"
         },
-        contentAfter:
-            wrapInPreWithData(valueAfter, { html: valueAfter.replaceAll("\n", "<br>") }) + "[]",
+        contentAfter: wrapInPreWithData(valueAfter.replaceAll("\n", "<br>")) + "[]",
         config: configWithEmbeddings,
     });
 });
@@ -366,7 +360,7 @@ test("shift+tab in selection in code block outdents each selected line", async (
             textareaRange: [1, 6], // "a[\nb c\n]d"
         },
         config: configWithEmbeddings,
-        contentAfter: wrapInPreWithData("a\nb c\nd", { html: "a<br>b c<br>d" }) + "[]",
+        contentAfter: wrapInPreWithData("a<br>b c<br>d") + "[]",
     });
 });
 

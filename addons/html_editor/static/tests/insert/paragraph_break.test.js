@@ -151,7 +151,7 @@ describe("Selection collapsed", () => {
                         highlightedValue: "ab\ncd",
                         textareaRange: 3, // "ab\n[]cd"
                     },
-                    contentAfter: wrapInPreWithData("ab\ncd", { html: "ab<br>cd" }) + "[]",
+                    contentAfter: wrapInPreWithData("ab<br>cd") + "[]",
                     config: configWithEmbeddings,
                 });
             });
@@ -168,7 +168,7 @@ describe("Selection collapsed", () => {
                         highlightedValue: "abc\n",
                         textareaRange: 4, // "abc\n[]"
                     },
-                    contentAfter: wrapInPreWithData("abc\n", { html: "abc<br><br>" }) + "[]",
+                    contentAfter: wrapInPreWithData("abc<br><br>") + "[]",
                     config: configWithEmbeddings,
                 });
             });
