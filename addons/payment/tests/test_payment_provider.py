@@ -35,14 +35,12 @@ class TestPaymentProvider(PaymentCommon):
                 self.provider.state = new_state
                 self.assertTrue(self.payment_methods.active)
 
-    def test_enabling_provider_with_manual_capture_activates_compatible_default_pms(self):
-        payment_method_with_manual_capture = self.env['payment.method'].create(
-            {
-                'name': 'Payment Method With Manual Capture',
-                'code': 'pm_with_manual_capture',
-                'support_manual_capture': 'full_only',
-            }
-        )
+    def test_enabling_manual_capture_provider_activates_compatible_default_pms(self):
+        payment_method_with_manual_capture = self.env['payment.method'].create({
+            'name': 'Payment Method With Manual Capture',
+            'code': 'pm_with_manual_capture',
+            'support_manual_capture': 'full_only',
+        })
         self.provider.state = 'disabled'
         self.provider.capture_manually = True
         self.provider.payment_method_ids = [
