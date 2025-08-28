@@ -52,7 +52,7 @@ function decreaseProductQuantity(productName) {
         trigger: `
             ${productSelector(productName)}
             td.o_sale_product_configurator_qty
-            button:has(i.fa-minus)
+            button:has(i.oi-minus)
         `,
         run: 'click',
     };
@@ -64,7 +64,7 @@ function increaseProductQuantity(productName) {
         trigger: `
             ${productSelector(productName)}
             td.o_sale_product_configurator_qty
-            button:has(i.fa-plus)
+            button:has(i.oi-plus)
         `,
         run: 'click',
     };
