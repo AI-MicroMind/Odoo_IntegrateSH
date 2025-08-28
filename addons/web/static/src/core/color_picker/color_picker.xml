@@ -109,7 +109,9 @@
                     <button data-color="white" class="o_color_button btn p-0 bg-white"></button>
                 </div>
                 <CustomColorPicker
-                    selectedColor = "this.state.currentCustomColor"
+                    selectedColor="this.state.currentCustomColor"
+                    setOnCloseCallback.bind="props.setOnCloseCallback"
+                    setOnPreviewRevertCallback.bind="props.setOnPreviewRevertCallback"
                     onColorSelect.bind="(color) => this.applyColor(color.hex)"
                     onColorPreview.bind="onCustomColorPreview"
                     showRgbaField="props.showRgbaField"
