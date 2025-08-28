@@ -180,6 +180,10 @@ export class EmbeddedSyntaxHighlightingComponent extends Component {
     async highlight(focus = this.document.activeElement === this.textarea) {
         if (!window.Prism) {
             await this.loadPrism();
+            if (!window.Prism) {
+                console.error("The Prism library couldn't be found.");
+                return;
+            }
         }
         const languageId = this.getFromHostDataset("languageId");
         // We need a temporary element because directly changing the HTML of the
