@@ -269,6 +269,19 @@ class TestPaymentTransaction(PaymentCommon):
                 tx._process('test', {})
             self.assertTrue(tx.token_id)
 
+    def test_processing_does_not_apply_updates_when_amount_data_is_invalid(self):
+        tx = self._create_transaction('redirect', state='draft', amount=100)
+        with patch(
+            'odoo.addons.payment.models.payment_transaction.PaymentTransaction'
+            '._extract_amount_data', return_value={'amount': 10, 'currency_code': 'USD'}
+        ), patch(
+            'odoo.addons.payment.models.payment_transaction.PaymentTransaction'
+            '._apply_updates'
+        ) as apply_updates_mock:
+            tx._process('test', {})
+        self.assertEqual(tx.state, 'error')
+        self.assertEqual(apply_updates_mock.call_count, 0)
+
     def test_processing_only_tokenizes_when_requested(self):
         """Test that `_process` only triggers tokenization if the user requested it."""
         tx = self._create_transaction('redirect', state='done', tokenize=False)
