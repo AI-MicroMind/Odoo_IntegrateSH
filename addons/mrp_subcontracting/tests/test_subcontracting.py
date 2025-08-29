@@ -1029,7 +1029,6 @@ class TestSubcontractingTracking(TransactionCase):
         with picking_form.move_ids_without_package.new() as move:
             move.product_id = self.finished_product
             move.product_uom_qty = 1
-            move.quantity = 1
             move.picked = True
         picking_receipt = picking_form.save()
         picking_receipt.action_confirm()
@@ -1156,7 +1155,6 @@ class TestSubcontractingTracking(TransactionCase):
         with picking_form.move_ids_without_package.new() as move:
             move.product_id = self.finished_product
             move.product_uom_qty = todo_nb
-            move.quantity = todo_nb
         picking_receipt = picking_form.save()
         picking_receipt.action_confirm()
 
@@ -1267,7 +1265,6 @@ class TestSubcontractingTracking(TransactionCase):
         with picking_form.move_ids_without_package.new() as move:
             move.product_id = finished_product
             move.product_uom_qty = todo_nb
-            move.quantity = todo_nb
             move.picked = True
         picking_receipt = picking_form.save()
         picking_receipt.action_confirm()
@@ -1655,25 +1652,28 @@ class TestSubcontractingSerialMassReceipt(TransactionCase):
             })],
         })
         receipt.action_confirm()
-        with Form(receipt) as picking_form:
-            with picking_form.move_ids_without_package.edit(0) as move:
-                move.quantity = 5.0
+        action = receipt.move_ids.action_show_subcontract_details()
+        mo = self.env['mrp.production'].browse(action['res_id'])
+        with Form(mo.with_context(**action['context']), view=action['views'][0][0]) as mo_form:
+            mo_form.product_qty = 5.0
         self.assertRecordValues(receipt.move_line_ids, [
             {'quantity': 5.0, 'state': 'partially_available', 'picked': False}
         ])
         receipt.button_validate()
         backorder = receipt.backorder_ids
-        with Form(backorder) as picking_form:
-            with picking_form.move_ids_without_package.edit(0) as move:
-                move.quantity = 3.0
+        action = backorder.move_ids.action_show_subcontract_details()
+        mo = self.env['mrp.production'].browse(action['res_id'])
+        with Form(mo.with_context(**action['context']), view=action['views'][0][0]) as mo_form:
+            mo_form.product_qty = 3.0
         self.assertRecordValues(backorder.move_line_ids, [
             {'quantity': 3.0, 'state': 'partially_available', 'picked': False}
         ])
         backorder.button_validate()
         backorder_backorder = backorder.backorder_ids
-        with Form(backorder_backorder) as picking_form:
-            with picking_form.move_ids_without_package.edit(0) as move:
-                move.quantity = 1.0
+        action = backorder_backorder.move_ids.action_show_subcontract_details()
+        mo = self.env['mrp.production'].browse(action['res_id'])
+        with Form(mo.with_context(**action['context']), view=action['views'][0][0]) as mo_form:
+            mo_form.product_qty = 1.0
         self.assertRecordValues(backorder_backorder.move_line_ids, [
             {'quantity': 1.0, 'state': 'partially_available', 'picked': False}
         ])
