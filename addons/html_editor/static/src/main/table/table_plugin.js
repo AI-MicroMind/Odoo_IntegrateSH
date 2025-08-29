@@ -283,7 +283,7 @@ export class TablePlugin extends Plugin {
         row.remove();
         // not sure we should move the cursor?
         siblingRow
-            ? this.dependencies.selection.setCursorStart(siblingRow.querySelector("td"))
+            ? this.dependencies.selection.setCursorStart(siblingRow.querySelector("td, th"))
             : this.deleteTable(table);
     }
     /**
@@ -380,9 +380,7 @@ export class TablePlugin extends Plugin {
      * NodeList of selected table cells.
      */
     deleteTableCells(selectedTds) {
-        const rows = [...closestElement(selectedTds[0], "tr").parentElement.children].filter(
-            (child) => child.nodeName === "TR"
-        );
+        const rows = [...closestElement(selectedTds[0], "table").rows];
         const firstRowCells = [...rows[0].children].filter(
             (child) => child.nodeName === "TD" || child.nodeName === "TH"
         );
