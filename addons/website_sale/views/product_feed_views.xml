@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="product_feed_view_list" model="ir.ui.view">
+        <field name="name">product.feed.view.list</field>
+        <field name="model">product.feed</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="name"/>
+                <field name="pricelist_id" placeholder="Default"/>
+                <field name="lang_id"/>
+                <field
+                    name="product_category_ids"
+                    placeholder="All categories"
+                    widget="many2many_tags"
+                />
+                <field
+                    name="url"
+                    string="Copy URL"
+                    widget="CopyClipboardButton"
+                />
+            </list>
+        </field>
+    </record>
+
+    <record id="action_open_product_feeds" model="ir.actions.act_window">
+        <field name="name">Manage product feeds</field>
+        <field name="res_model">product.feed</field>
+        <field name="view_mode">list</field>
+        <field name="target">new</field>
+    </record>
+
+</odoo>
