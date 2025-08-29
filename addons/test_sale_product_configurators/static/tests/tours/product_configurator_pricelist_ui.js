@@ -44,7 +44,7 @@ registry.category("web_tour.tours").add('sale_product_configurator_pricelist_tou
         },
         {
             content: "add one more",
-            trigger: 'main.modal-body>table:nth-child(1)>tbody>tr:nth-child(1)>td:nth-child(4)>div>button:has(i.fa-plus)',
+            trigger: 'main.modal-body>table:nth-child(1)>tbody>tr:nth-child(1)>td:nth-child(4)>div>button:has(i.oi-plus)',
             run: "click",
         },
         {
