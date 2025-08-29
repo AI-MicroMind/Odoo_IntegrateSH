@@ -27,6 +27,7 @@ export class TimePicker extends Component {
     };
     static props = {
         class: { type: String, optional: true },
+        inputClass: { type: String, optional: true },
         value: { type: [String, Time, { value: false }, { value: null }], optional: true },
         onChange: { type: Function, optional: true },
         onInvalid: { type: Function, optional: true },
@@ -36,6 +37,7 @@ export class TimePicker extends Component {
     };
     static defaultProps = {
         class: "",
+        inputClass: "",
         value: "00:00",
         onChange: () => {},
         onInvalid: () => {},
