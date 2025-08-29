@@ -1,21 +1,20 @@
 import { Interaction } from "@web/public/interaction";
-import { renderToElement } from "@web/core/utils/render";
 
 export class BaseLightbox extends Interaction {
     setup() {
         this.modalEl = null;
         this.onModalKeydownBound = this.onModalKeydown.bind(this);
         this.onLightboxClickBound = this.onLightboxClick.bind(this);
+        this.hasMultipleImages = false;
     }
 
     /**
      * Opens a generic lightbox modal
      * @param {string} template - QWeb template name
      * @param {Object} context - rendering context
-     * @param {Object} options - modal options
      */
     openLightbox(template, context) {
-        this.modalEl = renderToElement(template, context);
+        this.modalEl = this.renderAt(template, context)[0];
 
         this.modalEl.addEventListener("hidden.bs.modal", () => {
             this.modalEl.classList.add("d-none");
@@ -46,12 +45,29 @@ export class BaseLightbox extends Interaction {
         modalBS.show();
     }
 
+    /**
+     * Called when a key is pressed while the modal is focused.
+     * - Escape closes the modal
+     * - ArrowLeft and ArrowRight navigate through images if there are multiple images
+     *
+     * @param {KeyboardEvent} ev
+     */
     onModalKeydown(ev) {
         if (ev.key === "Escape") {
             // If the user is connected as an editor, prevent the backend header from collapsing.
             ev.stopPropagation();
         }
+        if (this.hasMultipleImages && (ev.key === "ArrowLeft" || ev.key === "ArrowRight")) {
+            const side = ev.key === "ArrowLeft" ? "prev" : "next";
+            this.modalEl.querySelector(`.carousel-control-${side}`).click();
+        }
     }
 
-    onLightboxClick() { }
+    // Close the modal when clicking outside of the image if there is only one image.
+    onLightboxClick(ev) {
+        if (!this.hasMultipleImages && ev.target.nodeName !== "IMG") {
+            const modalInstance = Modal.getInstance(this.modalEl);
+            if (modalInstance) modalInstance.hide();
+        }
+    }
 }

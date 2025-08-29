@@ -15,14 +15,10 @@ export class ImagePopUp extends BaseLightbox {
         }
 
         const clone = ev.currentTarget.cloneNode(true);
-        this.openLightbox("website.image.lightbox", { image: clone }, { backdrop: true });
-    }
-
-    onLightboxClick(ev) {
-        if (ev.target.nodeName !== "IMG") {
-            const modalInstance = Modal.getInstance(this.modalEl);
-            if (modalInstance) modalInstance.hide();
-        }
+        this.hasMultipleImages = false;
+        this.openLightbox("website.gallery.s_image_gallery_mirror.lightbox",
+            { images: [ clone ], index: 0, shouldShowControls: this.hasMultipleImages }
+        );
     }
 }
 
