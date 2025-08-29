@@ -12,7 +12,7 @@ import {
 import { LazyComponent, loadBundle } from "@web/core/assets";
 import { Deferred } from "@web/core/utils/concurrency";
 import { uniqueId } from "@web/core/utils/functions";
-import { useChildRef, useForwardRefToParent, useService } from "@web/core/utils/hooks";
+import { useChildRef, useForwardRefToParent } from "@web/core/utils/hooks";
 import { renderToFragment } from "@web/core/utils/render";
 import { LocalOverlayContainer } from "@html_editor/local_overlay_container";
 import { Editor } from "@html_editor/editor";
@@ -30,7 +30,7 @@ export class MassMailingIframe extends Component {
     };
     static props = {
         config: { type: Object },
-        iframeRef: { type: Function, optional: true },
+        iframeRef: { type: Function },
         showThemeSelector: { type: Boolean, optional: true },
         onIframeLoad: { type: Function, optional: true },
         showCodeView: { type: Boolean, optional: true },
@@ -46,8 +46,6 @@ export class MassMailingIframe extends Component {
     };
 
     setup() {
-        this.hotkeyService = useService("hotkey");
-        this.dialog = useService("dialog");
         this.overlayRef = useChildRef();
         this.iframeRef = useForwardRefToParent("iframeRef");
         this.sidebarRef = useRef("sidebarRef");
@@ -55,8 +53,14 @@ export class MassMailingIframe extends Component {
             localOverlayContainerKey: uniqueId("mass_mailing_iframe"),
         });
         this.state = useState({
+            showFullscreen: false,
             isMobile: false,
             ready: false,
+        });
+        onWillUpdateProps((nextProps) => {
+            if (nextProps.showCodeView) {
+                this.state.showFullscreen = false;
+            }
         });
         this.iframeLoaded = new Deferred();
         onMounted(() => {
@@ -69,44 +73,7 @@ export class MassMailingIframe extends Component {
                 });
             }
         });
-        onWillUpdateProps((nextProps) => {
-            if (nextProps.showCodeView) {
-                this.state.showFullscreen = false;
-            }
-        });
-        useEffect(
-            () => {
-                this.iframeLoaded.then(() => {
-                    if (status(this) === "destroyed") {
-                        return;
-                    }
-                    this.iframeRef.el.contentDocument.body.classList[
-                        this.state.showFullscreen ? "add" : "remove"
-                    ]("o_mass_mailing_iframe_fullscreen");
-                    this.throttledResize();
-                    this.editor?.shared.builderOverlay?.refreshOverlays();
-                });
-            },
-            () => [this.state.showFullscreen]
-        );
-        useEffect(
-            () => {
-                this.iframeLoaded.then(() => {
-                    if (status(this) === "destroyed") {
-                        return;
-                    }
-                    this.iframeRef.el.contentDocument.body.classList[
-                        this.state.isMobile ? "add" : "remove"
-                    ]("o_mass_mailing_iframe_mobile");
-                    this.throttledResize();
-                    this.editor?.shared.builderOverlay?.refreshOverlays();
-                });
-            },
-            () => [this.state.isMobile]
-        );
-        if (!this.props.readonly && this.props.withBuilder) {
-            this.state.showFullscreen = false;
-        } else if (!this.props.readonly) {
+        if (!this.props.readonly && !this.props.withBuilder) {
             this.editor = new Editor(this.props.config, this.env.services);
             this.props.onEditorLoad(this.editor);
             onWillDestroy(() => {
@@ -117,7 +84,8 @@ export class MassMailingIframe extends Component {
         const iframeResize = () => {
             const iframe = this.iframeRef.el;
             if (this.state.isMobile) {
-                iframe.style.height = "668px"; // aspect-ratio of internal screen of /html_builder/static/img/phone.svg
+                // aspect-ratio of internal screen of /html_builder/static/img/phone.svg
+                iframe.style.height = "668px";
                 iframe.style.width = "367px";
                 return;
             }
@@ -190,6 +158,36 @@ export class MassMailingIframe extends Component {
             iframeResize();
             sidebarResize();
         });
+        useEffect(
+            () => {
+                this.iframeLoaded.then(() => {
+                    if (status(this) === "destroyed") {
+                        return;
+                    }
+                    this.iframeRef.el.contentDocument.body.classList[
+                        this.state.showFullscreen ? "add" : "remove"
+                    ]("o_mass_mailing_iframe_fullscreen");
+                    this.throttledResize();
+                    this.editor?.shared.builderOverlay?.refreshOverlays();
+                });
+            },
+            () => [this.state.showFullscreen]
+        );
+        useEffect(
+            () => {
+                this.iframeLoaded.then(() => {
+                    if (status(this) === "destroyed") {
+                        return;
+                    }
+                    this.iframeRef.el.contentDocument.body.classList[
+                        this.state.isMobile ? "add" : "remove"
+                    ]("o_mass_mailing_iframe_mobile");
+                    this.throttledResize();
+                    this.editor?.shared.builderOverlay?.refreshOverlays();
+                });
+            },
+            () => [this.state.isMobile]
+        );
     }
 
     async setupIframe() {
@@ -202,7 +200,6 @@ export class MassMailingIframe extends Component {
         if (this.props.withBuilder) {
             this.iframeRef.el.contentDocument.body.classList.add("o_mass_mailing_with_builder");
         }
-        // Set `ready` symbol for tours
         this.iframeRef.el.contentDocument.head.appendChild(this.renderHeadContent());
         this.iframeRef.el.contentDocument.body.appendChild(this.renderBodyContent());
         htmlResizeObserver.observe(
@@ -210,9 +207,10 @@ export class MassMailingIframe extends Component {
         );
         if (this.props.readonly) {
             this.retargetLinks(
-                this.iframeRef.el.contentDocument.querySelector(IFRAME_VALUE_SELECTOR)
+                this.iframeRef.el.contentDocument.body.querySelector(IFRAME_VALUE_SELECTOR)
             );
         }
+        // Set `ready` symbol for tours
         this.iframeRef.el.setAttribute("is-ready", "true");
         this.iframeRef.el.contentWindow.addEventListener("beforeUnload", () => {
             this.iframeRef.el.removeAttribute("is-ready");
