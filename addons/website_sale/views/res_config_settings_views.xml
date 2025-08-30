@@ -300,12 +300,16 @@
                     documentation="/applications/websites/ecommerce/products/catalog.html#multi-channel-promotion"
                 >
                     <field name="enabled_gmc_src"/>
-                    <field
-                        name="gmc_xml_url"
-                        string="Copy file link"
-                        widget="CopyClipboardButton"
-                        invisible="not enabled_gmc_src"
-                    />
+                    <div class="mt8" invisible="not enabled_gmc_src">
+                        <button
+                            type="action"
+                            name="%(website_sale.action_open_product_feeds)d"
+                            string="Manage feeds"
+                            class="btn-link"
+                            icon="oi-arrow-right"
+                        />
+                    </div>
+                    <!-- TODO: button manage feeds -->
                 </setting>
             </setting>
         </field>
