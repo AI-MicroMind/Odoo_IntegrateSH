@@ -12,7 +12,14 @@
                 quick_create="0"
                 color="employee_id"
                 event_open_popup="True"
+<<<<<<< 4a960a5e99d34accf21b6e1065fceaddb363a6c4
                 js_class="time_off_report_calendar"
+||||||| 1ac89eb71aab48fa8d50fbae01d96bec23d88418
+                js_class="time_off_calendar"
+=======
+                js_class="time_off_calendar"
+                create="0"
+>>>>>>> e245780886337af988ffb8438dc9f8fe5a1e4a54
                 show_unusual_days="True">
                 <field name="name"/>
                 <field name="employee_id" filters="1" invisible="1"/>
