@@ -156,11 +156,25 @@ test("Chat is pinned on other tabs when joined", async () => {
     const env2 = await start({ asTab: true });
     await openDiscuss(undefined, { target: env1 });
     await openDiscuss(undefined, { target: env2 });
+<<<<<<< 26ddd19afb972156e7904d634edf7246452a6eb3
     await click("input[placeholder='Search conversations']", { target: env1 });
     await insertText("input[placeholder='Search a conversation']", "Jer", { target: env1 });
     await click("a", { text: "Jerry Golay", target: env1 });
     await contains(".o-mail-DiscussSidebar-item", { target: env1, text: "Jerry Golay" });
     await contains(".o-mail-DiscussSidebar-item", { target: env2, text: "Jerry Golay" });
+||||||| 4a960a5e99d34accf21b6e1065fceaddb363a6c4
+    await click("input[placeholder='Find or start a conversation']", { target: env1 });
+    await insertText("input[placeholder='Search a conversation']", "Jer", { target: env1 });
+    await click("a", { text: "Jerry Golay", target: env1 });
+    await contains(".o-mail-DiscussSidebar-item", { target: env1, text: "Jerry Golay" });
+    await contains(".o-mail-DiscussSidebar-item", { target: env2, text: "Jerry Golay" });
+=======
+    await click(`${env1.selector} input[placeholder='Find or start a conversation']`);
+    await insertText(`${env1.selector} input[placeholder='Search a conversation']`, "Jer");
+    await click(`${env1.selector} a`, { text: "Jerry Golay" });
+    await contains(`${env1.selector} .o-mail-DiscussSidebar-item`, { text: "Jerry Golay" });
+    await contains(`${env2.selector} .o-mail-DiscussSidebar-item`, { text: "Jerry Golay" });
+>>>>>>> 23c186555688583df9fce2872660eebc83d2d545
 });
 
 test("no conversation selected when opening non-existing channel in discuss", async () => {
