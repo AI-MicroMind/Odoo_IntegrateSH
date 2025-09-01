@@ -409,10 +409,24 @@ class PaymentProvider(models.Model):
 
         :return: None
         """
-        for provider in self:
-            pm_codes = provider._get_default_payment_method_codes()
-            pms = provider.with_context(active_test=False).payment_method_ids
-            (pms + pms.brand_ids).filtered(lambda pm: pm.code in pm_codes).active = True
+        default_pm_codes = {code for p in self for code in p._get_default_payment_method_codes()}
+        default_pms = self.env['payment.method'].with_context(active_test=False).search([
+            ('code', 'in', list(default_pm_codes)),
+            '|', ('provider_ids', 'in', self.ids), ('primary_payment_method_id', 'not in', [False])
+        ])
+        manual_capture_providers = self.env['payment.provider'].search([
+            ('state', 'in', ['enabled', 'test']), ('capture_manually', '=', True)
+        ])
+        # Filter out pms that are not compatible with manual capture if any provider requires it.
+        pms_to_activate = default_pms.filtered(lambda pm: not (
+            pm.support_manual_capture == 'none' and pm.provider_ids & manual_capture_providers
+        ))
+        # Filter out brands that have a primary payment method that is not going to be activated.
+        pms_to_activate = pms_to_activate.filtered(lambda pm: (
+            not pm.primary_payment_method_id or pm.primary_payment_method_id in pms_to_activate
+        ))
+        if pms_to_activate:
+            pms_to_activate.active = True
 
     @api.ondelete(at_uninstall=False)
     def _unlink_except_master_data(self):
