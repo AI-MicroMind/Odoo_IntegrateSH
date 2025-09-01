@@ -23,9 +23,10 @@ class ResPartner(models.Model):
             ('deemed_export', 'Deemed Export'),
             ('uin_holders', 'UIN Holders'),
         ], string="GST Treatment")
-
-    l10n_in_pan = fields.Char(
+    l10n_in_pan_entity_id = fields.Many2one(
+        comodel_name='l10n_in.pan.entity',
         string="PAN",
+        ondelete='restrict',
         help="PAN enables the department to link all transactions of the person with the department.\n"
              "These transactions include taxpayments, TDS/TCS credits, returns of income/wealth/gift/FBT,"
              " specified transactions, correspondence, and so on.\n"
@@ -63,10 +64,10 @@ class ResPartner(models.Model):
             else:
                 partner.l10n_in_gst_state_warning = False
 
-    @api.depends('l10n_in_pan')
+    @api.depends('l10n_in_pan_entity_id')
     def _compute_display_pan_warning(self):
         for partner in self:
-            partner.display_pan_warning = partner.vat and partner.l10n_in_pan and partner.l10n_in_pan != partner.vat[2:12]
+            partner.display_pan_warning = partner.vat and partner.l10n_in_pan_entity_id and partner.l10n_in_pan_entity_id.name != partner.vat[2:12]
 
     @api.depends('company_id.l10n_in_is_gst_registered', 'company_id.l10n_in_gstin_status_feature')
     def _compute_l10n_in_gst_registered_and_status(self):
@@ -84,6 +85,31 @@ class ResPartner(models.Model):
             if partner.country_code == 'IN' and (partner.l10n_in_gstin_verified_status or partner.l10n_in_gstin_verified_date):
                 partner.l10n_in_gstin_verified_status = False
                 partner.l10n_in_gstin_verified_date = False
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        partners = super().create(vals_list)
+        if 'import_file' in self.env.context:
+            return partners
+        for partner in partners:
+            if partner.vat and self.check_vat_in(partner.vat):
+                partner.l10n_in_pan_entity_id = partner._l10n_in_get_pan_entity_from_vat(partner.vat).id
+        return partners
+
+    def write(self, vals):
+        res = super().write(vals)
+        if 'import_file' in self.env.context:
+            return res
+        if vals.get('vat') and self.check_vat_in(vals['vat']):
+            self.l10n_in_pan_entity_id = self._l10n_in_get_pan_entity_from_vat(vals['vat']).id
+        return res
+
+    def _l10n_in_get_pan_entity_from_vat(self, vat):
+        pan_number = vat[2:12].upper()
+        pan_entity = self.env['l10n_in.pan.entity'].search([('name', '=', pan_number)], limit=1)
+        if not pan_entity:
+            pan_entity = self.env['l10n_in.pan.entity'].create({'name': pan_number})
+        return pan_entity
 
     def action_l10n_in_verify_gstin_status(self):
         self.ensure_one()
@@ -180,13 +206,13 @@ class ResPartner(models.Model):
             state_id = self.env['res.country.state'].search([('l10n_in_tin', '=', self.vat[:2])], limit=1)
             if state_id:
                 self.state_id = state_id
-            if self.vat[2].isalpha():
-                self.l10n_in_pan = self.vat[2:12]
+            pan_entity_id = self.env['l10n_in.pan.entity'].search([('name', '=', self.vat[2:12])], limit=1)
+            if pan_entity_id:
+                self.l10n_in_pan_entity_id = pan_entity_id.id
 
     @api.model
     def _commercial_fields(self):
-        res = super()._commercial_fields()
-        return res + ['l10n_in_gst_treatment', 'l10n_in_pan']
+        return super()._commercial_fields() + ['l10n_in_gst_treatment', 'l10n_in_pan_entity_id']
 
     def check_vat_in(self, vat):
         """
