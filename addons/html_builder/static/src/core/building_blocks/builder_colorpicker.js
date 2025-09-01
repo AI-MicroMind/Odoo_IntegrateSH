@@ -60,18 +60,19 @@ export function useColorPickerBuilderComponent() {
     }
 
     let preventNextPreview = false;
+    let previewValue = null;
     function onApply(colorValue) {
         preventNextPreview = false;
+        previewValue = null;
         callOperation(applyOperation.commit, { userInputValue: getColor(colorValue) });
     }
     let onPreview = (colorValue) => {
-        // Avoid previewing the same color twice. It won't block previewing
-        // another color, as in that case the mouseout/focusout will call an
-        // explicit revert and set the flag to false.
-        if (preventNextPreview) {
+        // Avoid previewing the same color twice.
+        if (preventNextPreview && previewValue === colorValue) {
             return;
         }
         preventNextPreview = true;
+        previewValue = colorValue;
         callOperation(applyOperation.preview, {
             preview: true,
             userInputValue: getColor(colorValue),
@@ -91,6 +92,7 @@ export function useColorPickerBuilderComponent() {
         onPreview,
         onPreviewRevert: () => {
             preventNextPreview = false;
+            previewValue = null;
             // The `next` will cancel the previous operation, which will revert
             // the operation in case of a preview.
             comp.env.editor.shared.operation.next();
@@ -125,13 +127,20 @@ export class BuilderColorPicker extends Component {
         this.colorButton = useRef("colorButton");
         this.state = state;
         this.state.defaultTab = this.props.selectedTab || "solid"; // TODO: select the correct tab based on the color
+        let onCloseCallback = () => false;
+        let onPreviewRevertCallback = () => {};
         useColorPicker(
             "colorButton",
             {
                 state,
                 applyColor: onApply,
                 applyColorPreview: onPreview,
-                applyColorResetPreview: onPreviewRevert,
+                applyColorResetPreview: (applyCallback) => {
+                    onPreviewRevert();
+                    if (applyCallback) {
+                        onPreviewRevertCallback();
+                    }
+                },
                 getUsedCustomColors:
                     this.props.getUsedCustomColors || this.getUsedCustomColors.bind(this),
                 colorPrefix: "color-prefix-",
@@ -141,9 +150,20 @@ export class BuilderColorPicker extends Component {
                 enabledTabs: this.props.enabledTabs,
                 className: "o-hb-colorpicker",
                 editColorCombination: this.env.editColorCombination,
+                setOnCloseCallback: (cb) => {
+                    onCloseCallback = cb;
+                },
+                setOnPreviewRevertCallback: (cb) => {
+                    onPreviewRevertCallback = cb;
+                },
             },
             {
-                onClose: onPreviewRevert,
+                onClose: () => {
+                    const callbackApplied = onCloseCallback();
+                    if (!callbackApplied) {
+                        onPreviewRevert();
+                    }
+                },
                 popoverClass: "o-hb-colorpicker-popover",
             }
         );

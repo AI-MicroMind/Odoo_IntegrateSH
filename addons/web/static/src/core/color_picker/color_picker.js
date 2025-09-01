@@ -54,6 +54,8 @@ export class ColorPicker extends Component {
         applyColorPreview: Function,
         applyColorResetPreview: Function,
         editColorCombination: { type: Function, optional: true },
+        setOnCloseCallback: { type: Function, optional: true },
+        setOnPreviewRevertCallback: { type: Function, optional: true },
         enabledTabs: { type: Array, optional: true },
         colorPrefix: { type: String },
         themeColorPrefix: { type: String, optional: true },
@@ -137,7 +139,7 @@ export class ColorPicker extends Component {
     }
 
     onColorPreview(ev) {
-        const color = ev.hex ? ev.hex : this.processColorFromEvent(ev);
+        const color = ev.hex || ev.gradient || this.processColorFromEvent(ev);
         this.props.applyColorPreview(color);
     }
 
@@ -157,7 +159,7 @@ export class ColorPicker extends Component {
         if (!this.isColorButton(this.getTarget(ev))) {
             return;
         }
-        this.props.applyColorResetPreview();
+        this.props.applyColorResetPreview(true);
     }
     getTarget(ev) {
         const target = ev.target.closest(`[data-color]`);
@@ -189,7 +191,7 @@ export class ColorPicker extends Component {
             return;
         }
         const activeEl = document.activeElement;
-        this.props.applyColorResetPreview();
+        this.props.applyColorResetPreview(true);
         if (document.activeElement !== activeEl) {
             // The focus was lost during revert. Reset it where it should be.
             ev.relatedTarget.focus();
