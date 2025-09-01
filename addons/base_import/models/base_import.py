@@ -49,6 +49,8 @@ MIMETYPE_TO_READER = {
     'application/vnd.oasis.opendocument.spreadsheet': 'ods',
 }
 
+LANGUAGE_SEPARATOR = ':'
+
 CONCAT_SEPARATOR_IMPORT = {
     'char': ' ',
     'text': '\n',
@@ -804,6 +806,9 @@ class Base_ImportImport(models.TransientModel):
         if not fields_tree:
             return {}
 
+        if LANGUAGE_SEPARATOR in header:
+            [header, *_] = header.split(LANGUAGE_SEPARATOR)
+
         # First, check in saved mapped fields
         mapping_field_name = mapping_fields.get(header.lower())
         if mapping_field_name and mapping_field_name:
@@ -972,6 +977,10 @@ class Base_ImportImport(models.TransientModel):
         min_dist_per_field = {}
         headers_to_keep = []
         for header, suggestion in mapping_suggestions.items():
+            if LANGUAGE_SEPARATOR in header[1]:
+                headers_to_keep.append(header)
+                continue
+
             if suggestion is None or len(suggestion['field_path']) > 1:
                 headers_to_keep.append(header)
                 continue
@@ -1021,6 +1030,7 @@ class Base_ImportImport(models.TransientModel):
 
             # Get matches: the ones already selected by the user or propose a new matching.
             matches = {}
+            languages = []
             # If user checked to the advanced mode, we re-parse the file but we keep the mapping "as is".
             # No need to make another mapping proposal
             if options.get('keep_matches') and options.get('fields'):
@@ -1036,6 +1046,7 @@ class Base_ImportImport(models.TransientModel):
                     for header_key, suggestion in matches.items()
                     if suggestion
                 }
+                languages = [val.split(LANGUAGE_SEPARATOR)[1] if LANGUAGE_SEPARATOR in val else None for val in headers]
 
             # compute if we should activate advanced mode or not:
             # if was already activated of if file contains "relational fields".
@@ -1084,6 +1095,7 @@ class Base_ImportImport(models.TransientModel):
             return {
                 'fields': fields_tree,
                 'matches': matches or False,
+                'languages': languages or False,
                 'headers': headers or False,
                 'header_types': list(header_types.values()) or False,
                 'preview': column_example,
@@ -1118,27 +1130,41 @@ class Base_ImportImport(models.TransientModel):
     ) -> tuple[
         list[list[str]],  # data
         list[str],        # fields, without the bool items
+        dict[str, tuple[list[str], list[list[str]]]],  # data for translation {lang: (fields, data)}
     ]:
         """ Extracts the input BaseModel and fields list (with
             ``False``-y placeholders for fields to *not* import) into a
             format Model.import_data can use: a fields list without holes
             and the precisely matching data matrix
 
-            :returns: (data, fields)
+            :returns: (data, fields, translation_data)
             :raises ValueError: in case the import data could not be converted
         """
-        # Get indices for non-empty fields
-        indices = [index for index, field in enumerate(fields) if field]
-        if not indices:
+        min_one_field_to_import = False
+        lang_indices = []
+        translation_data = defaultdict(list)
+        translation_import_fields = defaultdict(list)
+        same_header = defaultdict(list)
+        id_index = False
+
+        for index, field in enumerate(fields):
+            if field:
+                min_one_field_to_import = True
+                if field == "id" or field == ".id":
+                    id_index = index
+                if LANGUAGE_SEPARATOR in field:
+                    [field_name, lang] = field.split(LANGUAGE_SEPARATOR)
+                    lang_indices.append(lang)
+                    same_header[field].append(index)
+                    if len(same_header[field]) == 1:
+                        translation_import_fields[lang].append(field_name)
+                else:
+                    lang_indices.append(True)
+                    translation_import_fields[True].append(field)
+            else:
+                lang_indices.append(False)
+        if not min_one_field_to_import:
             raise ImportValidationError(_("You must configure at least one field to import"))
-        # If only one index, itemgetter will return an atom rather
-        # than a 1-tuple
-        if len(indices) == 1:
-            mapper = lambda row: [row[indices[0]]]
-        else:
-            mapper = operator.itemgetter(*indices)
-        # Get only list of actually imported fields
-        import_fields = [f for f in fields if f]
 
         _file_length, rows_to_import = self._read_file(options)
         if len(rows_to_import[0]) != len(fields):
@@ -1152,16 +1178,48 @@ class Base_ImportImport(models.TransientModel):
 
         if options.get('has_headers'):
             rows_to_import = rows_to_import[1:]
-        data = [
-            list(row) for row in map(mapper, rows_to_import)
-            # don't try inserting completely empty rows (e.g. from
-            # filtering out o2m fields)
-            if any(row)
-        ]
+
+        column_index_concat = defaultdict(list)
+        column_index_ignored = []
+
+        for column_index in same_header.values():
+            if len(column_index) > 1:
+                column_index_concat[column_index[0]] = column_index[1:]
+                column_index_ignored += column_index[1:]
+
+        for row in rows_to_import:
+            row_has_data = False
+            row_data = defaultdict(list)
+            for index, val in enumerate(row):
+                if index in column_index_ignored:
+                    continue
+                lang = lang_indices[index]
+                if lang:
+                    if isinstance(lang, str):
+                        for _index in column_index_concat[index]:
+                            val += ' ' + row[_index]
+                    row_data[lang].append(val)
+                    if val:
+                        row_has_data = True
+            if row_has_data and id_index is not False:
+                for _lang in row_data:
+                    if isinstance(_lang, str):
+                        row_data[_lang].append(row[id_index])
+            if row_has_data:
+                for lang, val in row_data.items():
+                    translation_data[lang].append(row_data[lang])
+        if id_index is not False:
+            for lang, _fields in translation_import_fields.items():
+                if isinstance(lang, str):
+                    _fields.append(fields[id_index])
+
+        data = translation_data[True]
+        import_fields = translation_import_fields[True]
+        return_translation_data = {lang: (translation_import_fields[lang], val[options.get('skip'):]) for lang, val in translation_data.items() if lang is not True}
 
         # slicing needs to happen after filtering out empty rows as the
         # data offsets from load are post-filtering
-        return data[options.get('skip'):], import_fields
+        return data[options.get('skip'):], import_fields, return_translation_data
 
     @api.model
     def _remove_currency_symbol(self, value):
@@ -1441,7 +1499,7 @@ class Base_ImportImport(models.TransientModel):
         import_savepoint = self.env.cr.savepoint(flush=False)
 
         try:
-            input_file_data, import_fields = self._convert_import_data(fields, options)
+            input_file_data, import_fields, translation_data = self._convert_import_data(fields, options)
             if errors := self._parse_datetime_data(import_fields, input_file_data):
                 return {'messages': errors}
             # Parse date and float field
@@ -1467,6 +1525,26 @@ class Base_ImportImport(models.TransientModel):
             import_skip_records=options.get('import_skip_records', []),
             _import_limit=import_limit)
         import_result = model.load(import_fields, merged_data)
+
+        # import translation if needed
+        if import_result['ids']:
+            has_no_id = True
+            for field in import_fields:
+                if field and (field == "id" or field == ".id"):
+                    has_no_id = False
+                    break
+
+            for lang, lang_data in translation_data.items():
+                [lang_field, data_value] = lang_data
+
+                # No id into the original import so we need to extract it from the main load that has create the new records
+                if has_no_id:
+                    lang_field.append('.id')
+                    for index, _values in enumerate(data_value):
+                        _values.append(import_result['ids'][index])
+
+                model.with_context(lang=lang).load(lang_field, data_value)
+
         _logger.info('done')
 
         # If transaction aborted, RELEASE SAVEPOINT is going to raise
