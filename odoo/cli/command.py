@@ -103,8 +103,17 @@ def main():
         # No command specified, default command used
         command_name = 'server'
 
+<<<<<<< 3f034c6a655ccfdb13e7cde29d8320a3e760ab11
     if command := find_command(command_name):
         o = command()
+||||||| 5b0a6e6b9008420e3562a5cb40b3f2626a8fdb9a
+    if command in commands:
+        o = commands[command]()
+=======
+    if command in commands:
+        o = commands[command]()
+        odoo.cli.COMMAND = command
+>>>>>>> 41a7ec1d4b2b0deb356bc26493db659bcf18285b
         o.run(args)
     else:
         sys.exit(f"Unknown command {command_name!r}")
