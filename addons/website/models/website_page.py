@@ -128,6 +128,9 @@ class WebsitePage(models.Model):
         return new_page.url
 
     def unlink(self):
+        if self.is_homepage:
+            website = self.env['website'].get_current_website()
+            website.homepage_url = None
         # When a website_page is deleted, the ORM does not delete its
         # ir_ui_view. So we got to delete it ourself, but only if the
         # ir_ui_view is not used by another website_page.

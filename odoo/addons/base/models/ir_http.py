@@ -349,6 +349,13 @@ class IrHttp(models.AbstractModel):
 
     @classmethod
     def _dispatch(cls, endpoint):
+        req_page = request.httprequest.path
+        website = request.env['website'].get_current_website()
+        homepage_url = website._get_cached('homepage_url') if website else '/'
+        is_homepage_reroute = request._is_homepage_reroute if hasattr(request, '_is_homepage_reroute') else False
+
+        if homepage_url != '/' and req_page == homepage_url and not is_homepage_reroute:
+            return request.redirect('/', code=301)
         # Verify the captcha in case it was set on @http.route
         # https://httpwg.org/specs/rfc9110.html#safe.methods
         captcha = endpoint.routing.get('captcha')
