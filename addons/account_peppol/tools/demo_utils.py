@@ -103,11 +103,6 @@ def _mock_get_peppol_verification_state(func, self, *args, **kwargs):
         return 'not_valid_format'
     return 'valid'
 
-def _mock_check_peppol_participant_exists(func, self, *args, **kwargs):
-    # in demo, no participant already exists
-    return False
-
-
 def _mock_register_proxy_user(func, self, *args, **kwargs):
     edi_user = func(self, *args, **kwargs)
     if edi_user.proxy_type != 'peppol':
@@ -132,9 +127,8 @@ def _mock_register_proxy_user(func, self, *args, **kwargs):
 
 
 _demo_behaviour = {
+    # FIXME
     '_call_peppol_proxy': _mock_call_peppol_proxy,  # account_edi_proxy_client.user
-    '_get_peppol_verification_state': _mock_get_peppol_verification_state,  # res.partner
-    '_check_peppol_participant_exists': _mock_check_peppol_participant_exists,  # res.partner
     '_register_proxy_user': _mock_register_proxy_user,  # account_edi_proxy_client.user
 }
 

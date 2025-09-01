@@ -4,6 +4,7 @@ from contextlib import contextmanager
 from requests import Session, PreparedRequest, Response
 from unittest.mock import patch
 
+from odoo import Command
 from odoo.addons.account.tests.test_account_move_send import TestAccountMoveSendCommon
 from odoo.addons.mail.tests.common import MailCommon
 from odoo.exceptions import UserError
@@ -27,8 +28,7 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
 
         cls.env.company.write({
             'country_id': cls.env.ref('base.be').id,
-            'peppol_eas': '0208',
-            'peppol_endpoint': '0477472701',
+            'identifier_ids': [Command.create({'code': '0208', 'identifier': '0477472701'})],
             'account_peppol_proxy_state': 'receiver',
         })
 
@@ -50,15 +50,13 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
             'name': 'Wintermute',
             'city': 'Charleroi',
             'country_id': cls.env.ref('base.be').id,
-            'peppol_eas': '0208',
-            'peppol_endpoint': '3141592654',
+            'identifier_ids': [Command.create({'code': '0208', 'identifier': '3141592654'})],
         }, {
             'name': 'Molly',
             'city': 'Namur',
             'email': 'Namur@company.com',
             'country_id': cls.env.ref('base.be').id,
-            'peppol_eas': '0208',
-            'peppol_endpoint': '2718281828',
+            'identifier_ids': [Command.create({'code': '0208', 'identifier': '2718281828'})],
         }])
 
         cls.env['res.partner.bank'].create({
@@ -342,11 +340,9 @@ class TestPeppolMessage(TestAccountMoveSendCommon, MailCommon):
         self.assertRecordValues(
             new_partner, [{
                 'peppol_verification_state': 'not_verified',
-                'peppol_eas': '0208',
-                'peppol_endpoint': False,
             }])
 
-        new_partner.peppol_endpoint = '0477472701'
+        new_partner.identifier_ids = [Command.create({'code': '0208', 'identifier': '0477472701'})]
         new_partner.button_account_peppol_check_partner_endpoint()
         self.assertRecordValues(
             new_partner, [{
