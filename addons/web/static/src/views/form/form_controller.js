@@ -157,6 +157,7 @@ export class FormController extends Component {
 
     setup() {
         this.evaluateBooleanExpr = evaluateBooleanExpr;
+        this.actionService = useService("action");
         this.dialogService = useService("dialog");
         this.orm = useService("orm");
         this.viewService = useService("view");
@@ -270,7 +271,7 @@ export class FormController extends Component {
         useSetupAction({
             rootRef: this.rootRef,
             beforeVisibilityChange: () => this.beforeVisibilityChange(),
-            beforeLeave: () => this.beforeLeave(),
+            beforeLeave: (options) => this.beforeLeave(options),
             beforeUnload: (ev) => this.beforeUnload(ev),
             getLocalState: () => ({
                 activeNotebookPages: !this.model.root.isNew ? activeNotebookPages : {},
@@ -406,6 +407,7 @@ export class FormController extends Component {
      */
     async onWillSaveRecord() {}
 
+<<<<<<< 008d2cd27204d7895033026bcbabab5b2ac6e0df
     async onSaveError(error, { discard, retry }, leaving) {
         const suggestedCompany = error.data?.context?.suggested_company;
         const activeCompanyIds = user.activeCompanies.map((c) => c.id);
@@ -432,6 +434,39 @@ export class FormController extends Component {
                     },
                     onStayHere: () => resolve(false),
                 });
+||||||| bf4159e47d002021be37737c628ad3cf322b995d
+    async onSaveError(error, { discard }) {
+        const proceed = await new Promise((resolve) => {
+            this.model.dialog.add(FormErrorDialog, {
+                message: error.data.message,
+                data: error.data,
+                onDiscard: () => {
+                    discard();
+                    resolve(true);
+                },
+                onStayHere: () => resolve(false),
+=======
+    async onSaveError(error, { discard }) {
+        const proceed = await new Promise((resolve) => {
+            this.model.dialog.add(FormErrorDialog, {
+                message: error.data.message,
+                data: error.data,
+                onDiscard: () => {
+                    discard();
+                    resolve(true);
+                },
+                onRedirect: async ({ action, additionalContext }) => {
+                    try {
+                        await this.actionService.doAction(action, {
+                            additionalContext,
+                            forceLeave: true
+                        });
+                    } finally {
+                        resolve(false);
+                    }
+                },
+                onStayHere: () => resolve(false),
+>>>>>>> 20f2456361964fe05b7016319ff91cfc561c5b74
             });
             return proceed;
         }
@@ -469,8 +504,8 @@ export class FormController extends Component {
         }
     }
 
-    async beforeLeave() {
-        if (this.model.root.dirty) {
+    async beforeLeave({ forceLeave } = {}) {
+        if (this.model.root.dirty && !forceLeave) {
             return this.save({
                 reload: false,
                 onError: (error, options) => this.onSaveError(error, options, true),
