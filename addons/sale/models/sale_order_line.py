@@ -1492,24 +1492,37 @@ class SaleOrderLine(models.Model):
             if l.move_id.state == 'posted' and l.move_id not in invoices  # don't recompute with the final invoice
         )
 
-    def _get_grouped_section_summary(self):
+    def _get_grouped_section_summary(self, display_taxes=True):
         """Return a tax-wise summary of sales order lines linked to section.
 
         Group lines by their tax IDs and computes subtotal and total for each group.
+
+        :param bool display_taxes: whether tax details are shown. If not, it is meaningless to
+            group amounts by taxes and the section amount should be aggregated on one report line.
         """
         self.ensure_one()
 
         section_lines = (self.child_ids + self.child_ids.child_ids).filtered(
             lambda sol: not sol.display_type
         )
-        return [
-            {
-                'tax_labels': [tax.tax_label for tax in taxes if tax.tax_label],
-                'price_subtotal': sum(lines.mapped('price_subtotal')),
-                'price_total': sum(lines.mapped('price_total')),
-            }
-            for taxes, lines in section_lines.grouped('tax_ids').items()
-        ] or [{
+        if display_taxes:
+            res = [
+                {
+                    'tax_labels': [tax.tax_label for tax in taxes if tax.tax_label],
+                    'price_subtotal': sum(lines.mapped('price_subtotal')),
+                    'price_total': sum(lines.mapped('price_total')),
+                }
+                for taxes, lines in section_lines.grouped('tax_ids').items()
+            ]
+        else:
+            res = [
+                {
+                    'tax_labels': [],
+                    'price_subtotal': sum(section_lines.mapped('price_subtotal')),
+                    'price_total': sum(section_lines.mapped('price_total')),
+                }
+            ]
+        return res or [{
             'tax_labels': [],
             'price_subtotal': 0.0,
             'price_total': 0.0,

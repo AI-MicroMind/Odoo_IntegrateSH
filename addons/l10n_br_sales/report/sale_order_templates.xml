@@ -11,7 +11,7 @@
     </template>
 
     <template id="report_saleorder_document_brazil" inherit_id="sale.report_saleorder_document" primary="True">
-        <t t-set="hide_taxes" position="attributes">
+        <t t-set="hide_taxes_details" position="attributes">
             <attribute name="t-value">True</attribute>
         </t>
         <xpath expr="//t[@t-call='sale.document_tax_totals']" position="replace">

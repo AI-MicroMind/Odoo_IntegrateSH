@@ -708,8 +708,8 @@
 
                 <t t-set="lines_to_report" t-value="sale_order._get_order_lines_to_report()"/>
                 <t t-set="display_discount" t-value="any(line.discount > 0 for line in lines_to_report)"/>
-                <t t-set="hide_taxes" t-value="False"/>
-                <t t-set="display_taxes" t-value="not hide_taxes and any(line._has_taxes() for line in lines_to_report)"/>
+                <t t-set="hide_taxes_details" t-value="False"/>
+                <t t-set="display_taxes" t-value="not hide_taxes_details and any(line._has_taxes() for line in lines_to_report)"/>
 
                 <div name="sol_table" class="table-responsive">
                     <table t-att-data-order-id="sale_order.id" t-att-data-token="sale_order.access_token" class="table table-sm" id="sales_order_table">
@@ -735,7 +735,7 @@
 
                             <t t-set="current_section" t-value="None"/>
                             <t t-set="current_subsection" t-value="None"/>
-                            <t t-set="price_field" t-value="'price_total' if hide_taxes else 'price_subtotal'"/>
+                            <t t-set="price_field" t-value="'price_total' if hide_taxes_details else 'price_subtotal'"/>
 
                             <t t-foreach="lines_to_report" t-as="line">
 
@@ -866,7 +866,7 @@
                                 <t t-else="">
                                     <!-- Displaying the section inner content, grouped by taxes -->
                                     <tr
-                                        t-foreach="line._get_grouped_section_summary()"
+                                        t-foreach="line._get_grouped_section_summary(display_taxes)"
                                         t-as="section_line"
                                         name="tr_section_group"
                                         class="o_line_section"
