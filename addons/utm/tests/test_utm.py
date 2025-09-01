@@ -74,6 +74,27 @@ class TestUtm(TestUTMCommon):
                 found = self.env['utm.mixin']._find_or_create_record("utm.source", src)
                 self.assertNotEqual(found, source)
 
+    def test_fetch_or_create_medium(self):
+        new_medium = self.env['utm.medium'].create({'name': 'New Medium'})
+        self.env['ir.model.data'].create({
+                'model': 'utm.medium',
+                'module': 'utm',
+                'name': 'utm_medium_new_medium',
+                'res_id': new_medium.id,
+            })
+        # fetch existing medium
+        self.assertEqual(new_medium, self.env.ref('utm.utm_medium_new_medium'))
+        self.assertEqual(new_medium, self.env['utm.medium']._fetch_or_create_utm_medium('New Medium'))
+        self.assertEqual(new_medium, self.env['utm.medium']._fetch_or_create_utm_medium('new medium'))
+        self.assertEqual(new_medium, self.env['utm.medium']._fetch_or_create_utm_medium('new_medium'))
+        self.assertEqual(new_medium, self.env['utm.medium']._fetch_or_create_utm_medium('new.Medium'))
+
+        # create and fetch medium
+        other_medium = self.env['utm.medium']._fetch_or_create_utm_medium('Another Medium')
+        self.assertEqual(other_medium, self.env['utm.medium']._fetch_or_create_utm_medium('Another Medium'))
+        self.assertEqual(other_medium, self.env.ref('utm.utm_medium_another_medium'))
+        self.assertEqual(other_medium, self.env['utm.medium']._fetch_or_create_utm_medium('another medium'))
+
     def test_find_or_create_with_archived_record(self):
         archived_campaign = self.env['utm.campaign'].create([{
             'active': False,
