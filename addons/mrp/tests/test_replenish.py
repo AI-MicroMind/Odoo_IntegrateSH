@@ -287,3 +287,34 @@ class TestMrpReplenish(TestMrpCommon):
 
         self.assertEqual(len(mo_final), 1, "Expected one MO for the final product.")
         self.assertEqual(len(mo_component), 1, "Expected one MO for the manufactured BOM component.")
+
+    def test_bom_placeholder(self):
+        route = self.env['stock.route'].create({
+            'name': 'Manufacture',
+            'rule_ids': [
+                (0, False, {
+                    'name': 'Manufacture',
+                    'location_dest_id': self.stock_location.id,
+                    'action': 'manufacture',
+                    'picking_type_id': self.picking_type_in.id,
+                }),
+            ],
+        })
+
+        self.productA.write({
+            'route_ids': [(4, route.id)],
+        })
+
+        self.env['mrp.bom'].create({
+            'product_tmpl_id': self.productA.product_tmpl_id.id,
+            'product_qty': 1,
+            'code': 'Ref 1234',
+        })
+
+        orderpoint = self.env['stock.warehouse.orderpoint'].create({
+            'product_id': self.productA.id,
+            'product_min_qty': 2,
+            'product_max_qty': 4,
+        })
+
+        self.assertEqual(orderpoint.bom_id_placeholder, 'Ref 1234: Product A')
