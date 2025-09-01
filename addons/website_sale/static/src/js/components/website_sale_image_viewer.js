@@ -92,6 +92,27 @@ export class ProductImageViewer extends Dialog {
         this.imageContainerRef.el.style = this.imageContainerStyle;
     }
 
+    /**
+     * Centers the thumbnail row element on the currently selected image.
+     *
+     * @private
+     */
+    _updateThumbnails() {
+        const thumbnailList = document.querySelector('.o_wsale_image_viewer_carousel ol');
+        if (!thumbnailList) {
+            return;
+        }
+        const { selectedImageIdx } = this.state;
+        const thumbnail = thumbnailList.childNodes[selectedImageIdx];
+
+        const { width: thumbWidth } = thumbnail.getBoundingClientRect();
+        const { width: viewWidth } = window.visualViewport;
+        const { x: parentOffset } = thumbnailList.parentElement.getBoundingClientRect();
+
+        const offset = (viewWidth - thumbWidth) / 2 - parentOffset - selectedImageIdx * thumbWidth;
+        thumbnailList.style.transform = `translate(${offset}px)`;
+    }
+
     onGlobalClick(ev) {
         if (ev.target.tagName === "IMG") {
             // Only zoom if the image did not move
