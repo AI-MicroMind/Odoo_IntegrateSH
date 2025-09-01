@@ -16,6 +16,7 @@ export class OverlayButtonsPlugin extends Plugin {
         "showOverlayButtonsUi",
     ];
     resources = {
+        selectionchange_handlers: this.shouldShowToolbar.bind(this),
         selection_leave_handlers: this.showOverlayButtonsUi.bind(this),
         step_added_handlers: this.refreshButtons.bind(this),
         change_current_options_containers_listeners: this.addOverlayButtons.bind(this),
@@ -77,17 +78,6 @@ export class OverlayButtonsPlugin extends Plugin {
             this.editable.addEventListener("mousemove", onMouseMoveOrDown);
             this.editable.addEventListener("mousedown", onMouseMoveOrDown);
         });
-        const onToolbarOpenClose = () => {
-            setTimeout(() => {
-                if (this.dependencies.toolbar.getIsToolbarExpanded()) {
-                    this.hideOverlayButtonsUi();
-                } else {
-                    this.showOverlayButtonsUi();
-                }
-            }, 400);
-        };
-        this.addDomListener(this.editable, "mousedown", () => onToolbarOpenClose());
-        this.addDomListener(this.editable, "mouseup", () => onToolbarOpenClose());
 
         // Hide the buttons when scrolling. Show them again when the scroll is
         // over.
@@ -133,6 +123,19 @@ export class OverlayButtonsPlugin extends Plugin {
         }
         this.state.buttons = buttons;
         this.overlay.updatePosition();
+    }
+
+    shouldShowToolbar() {
+        if (this.toolbarTimeout) {
+            clearTimeout(this.toolbarTimeout);
+        }
+        this.toolbarTimeout = setTimeout(() => {
+            if (this.dependencies.toolbar.getIsToolbarOpen()) {
+                this.hideOverlayButtonsUi();
+            } else {
+                this.showOverlayButtonsUi();
+            }
+        }, 500);
     }
 
     hideOverlayButtons() {
