@@ -148,7 +148,7 @@ class TestFiscal(L10nInTestInvoicingCommon):
         In Purchase Document: Compare place of supply with vendor state
         '''
 
-        self.env.company = self.default_company
+        self.env = self.env['base'].with_company(self.default_company).env
         template = self.env['account.chart.template']
         company_state = self.env.company.state_id
         other_state = self.env['res.country.state'].search([
