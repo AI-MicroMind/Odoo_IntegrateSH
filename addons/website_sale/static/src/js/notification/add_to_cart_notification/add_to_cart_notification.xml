@@ -18,7 +18,7 @@
     <t t-name="website_sale.cartLine">
         <div class="d-flex gap-3">
             <div class="position-relative">
-                <div class="o_cart_product_image" t-attf-style="--wsale-product-thumb-aspect-ratio: {{ props.img_ratio || '' }}">
+                <div class="o_cart_product_image">
                     <img
                         class="img o_image_64_max rounded mb-2 img-fluid"
                         t-att-src="line.image_url"

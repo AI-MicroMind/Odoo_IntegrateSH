@@ -35,10 +35,6 @@
 
         width: var(--o-website-sale-comparison-table-column-width);
         padding: 0 var(--o-website-sale-comparison-table-column-padding-x);
-
-        img {
-            aspect-ratio: var(--wsale-product-thumb-aspect-ratio, 1/1);
-        }
     }
 
     #o_comparelist_table {

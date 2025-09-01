@@ -21,6 +21,12 @@
         </xpath>
     </template>
 
+    <template id="website_sale_layout" inherit_id="website.layout" priority="1">
+        <xpath expr="//body" position="attributes">
+            <attribute name="t-attf-class" add="#{website._get_product_image_ratio_classes()}" separator=" "/>
+        </xpath>
+    </template>
+
         <!-- Insert JSON-LD markup data for SEO. -->
     <template id="website_sale_layout" inherit_id="website.layout" priority="1">
         <head position="inside">

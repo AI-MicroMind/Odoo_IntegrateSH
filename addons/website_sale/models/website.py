@@ -1015,18 +1015,17 @@ class Website(models.Model):
             str: The aspect ratio as a string (e.g., '16/9', '4/3', '1/1')
         """
         classes = self.shop_opt_products_design_classes or ''
-        if 'o_wsale_products_opt_thumb_16_9' in classes:
-            return '16/9'
-        elif 'o_wsale_products_opt_thumb_4_3' in classes:
-            return '4/3'
-        elif 'o_wsale_products_opt_thumb_6_5' in classes:
-            return '6/5'
-        elif 'o_wsale_products_opt_thumb_4_5' in classes:
-            return '4/5'
-        elif 'o_wsale_products_opt_thumb_2_3' in classes:
-            return '2/3'
-        else:
-            return '1/1'
+        ratio_mapping = {
+            'o_wsale_products_opt_thumb_16_9': '16/9',
+            'o_wsale_products_opt_thumb_4_3': '4/3',
+            'o_wsale_products_opt_thumb_6_5': '6/5',
+            'o_wsale_products_opt_thumb_4_5': '4/5',
+            'o_wsale_products_opt_thumb_2_3': '2/3',
+        }
+        for class_name, ratio in ratio_mapping.items():
+            if class_name in classes:
+                return ratio
+        return '1/1'
 
     def _get_product_image_ratio_height(self):
         match self._get_product_image_ratio():
@@ -1039,3 +1038,25 @@ class Website(models.Model):
             case '4/5':
                 return '96px'
         return '64px'
+
+    def _get_product_image_ratio_classes(self):
+        """Get only the aspect ratio classes from shop design classes.
+
+        Returns:
+            str: Only the ratio-related classes (e.g., 'o_wsale_products_opt_thumb_2_3')
+        """
+        classes = self.shop_opt_products_design_classes or ''
+        ratio_classes = [
+            'o_wsale_products_opt_thumb_16_9',
+            'o_wsale_products_opt_thumb_4_3',
+            'o_wsale_products_opt_thumb_6_5',
+            'o_wsale_products_opt_thumb_4_5',
+            'o_wsale_products_opt_thumb_2_3',
+        ]
+
+        found_classes = []
+        for ratio_class in ratio_classes:
+            if ratio_class in classes:
+                found_classes.append(ratio_class)
+
+        return ' '.join(found_classes)
