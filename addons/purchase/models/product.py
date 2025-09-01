@@ -3,6 +3,7 @@
 
 from odoo import api, fields, models, _
 from odoo.addons.base.models.res_partner import WARNING_MESSAGE, WARNING_HELP
+from odoo.osv import expression
 from odoo.tools.float_utils import float_round
 from dateutil.relativedelta import relativedelta
 
@@ -62,6 +63,13 @@ class ProductProduct(models.Model):
 
     purchased_product_qty = fields.Float(compute='_compute_purchased_product_qty', string='Purchased',
         digits='Product Unit of Measure')
+
+    @api.model
+    def _name_search(self, name, domain=None, operator='ilike', limit=None, order=None):
+        domain = domain or []
+        if operator != 'ilike' or (name or '').strip():
+            domain = ['|', ('default_code', 'ilike', name), ('name', 'ilike', name)]
+        return self._search(domain, limit=limit, order=order)
 
     def _compute_purchased_product_qty(self):
         date_from = fields.Datetime.to_string(fields.Date.context_today(self) - relativedelta(years=1))
