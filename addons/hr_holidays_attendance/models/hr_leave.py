@@ -73,9 +73,9 @@ class HRLeave(models.Model):
         res = super().action_reset_confirm()
         self._check_overtime_deductible(self)
         return res
-    
-    def action_confirm(self):
-        res = super().action_confirm()
+
+    def action_approve(self, check_state=True):
+        res = super().action_approve(check_state)
         self._check_overtime_deductible(self)
         return res
 
