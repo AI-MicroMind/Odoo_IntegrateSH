@@ -20,6 +20,7 @@
                                 draggable="false"
                                 t-att-src="selectedImage.src"
                                 t-att-style="imageStyle"
+                                t-on-load="_updateThumbnails"
                                 t-on-mousedown="onMousedownImage"
                                 t-on-wheel.stop="onWheelImage"
                             />
