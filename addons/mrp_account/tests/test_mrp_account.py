@@ -485,7 +485,6 @@ class TestMrpAccountMove(TestAccountMoveStockCommon):
             'time_stop': 0,
             'costs_hour': 100,
         })
-
         self.bom.write({
             'operation_ids': [
                 (0, 0, {
@@ -782,3 +781,94 @@ class TestMrpAccountMove(TestAccountMoveStockCommon):
             {'credit': 0.01, 'debit': 0.00},
             {'credit': 0.00, 'debit': 0.01},
         ])
+
+
+@tagged("at_install")
+class TestMrpAccountMoveAtInstall(TestAccountMoveStockCommon):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.production_account = cls.env['account.account'].create({
+            'name': 'Cost of Production',
+            'code': 'ProductionCost',
+            'account_type': 'liability_current',
+            'reconcile': True,
+        })
+        cls.auto_categ.property_stock_account_production_cost_id = cls.production_account
+        cls.product_B = cls.env["product.product"].create(
+            {
+                "name": "Product B",
+                "is_storable": True,
+                "default_code": "prda",
+                "categ_id": cls.auto_categ.id,
+                "taxes_id": [(5, 0, 0)],
+                "supplier_taxes_id": [(5, 0, 0)],
+                "lst_price": 100.0,
+                "standard_price": 10.0,
+                "property_account_income_id": cls.company_data["default_account_revenue"].id,
+                "property_account_expense_id": cls.company_data["default_account_expense"].id,
+            },
+        )
+        cls.bom = cls.env['mrp.bom'].create({
+            'product_id': cls.product_A.id,
+            'product_tmpl_id': cls.product_A.product_tmpl_id.id,
+            'product_qty': 1.0,
+            'bom_line_ids': [
+                (Command.create({'product_id': cls.product_B.id, 'product_qty': 1})),
+            ]})
+        # if for some reason this default property doesn't exist, the tests that reference it will fail due to missing journal
+        field = cls.env['product.category']._fields['property_stock_valuation_account_id']
+        cls.default_sv_account_id = field.get_company_dependent_fallback(cls.env['product.category']).id
+
+    def test_wip_accounting_01(self):
+        """
+        This test runs a WIP for a workorder currently runnning.
+        This test is at_install because mrp_workorder interfer in the button_start process. 
+        Therefore, the test needs to run before mrp_workorder is installed.
+        """
+        self.env.user.write({'groups_id': [(4, self.env.ref('mrp.group_mrp_routings').id)]})
+        wc = self.env['mrp.workcenter'].create({
+            'name': 'Funland',
+            'time_start': 0,
+            'time_stop': 0,
+            'costs_hour': 100,
+        })
+        self.bom.write({
+            'operation_ids': [
+                (0, 0, {
+                    'name': 'Fun Operation',
+                    'workcenter_id': wc.id,
+                    'time_mode': 'manual',
+                    'time_cycle_manual': 20,
+                    'sequence': 1,
+                }),
+            ],
+        })
+        mo_form = Form(self.env['mrp.production'])
+        mo_form.product_id = self.product_A
+        mo_form.bom_id = self.bom
+        mo_form.product_qty = 1
+        mo = mo_form.save()
+
+        # post a WIP for a valid MO - no WO time completed, but time running, components consumed => components to debit/credit
+        if self.env.ref('base.module_hr').state == 'installed':
+            # when enterprise is enabled an employee is needed to start the timer
+            self.env['hr.employee'].create({'user_id': self.env.user.id})
+        mo.workorder_ids.button_start()
+        wizard = Form(self.env['mrp.account.wip.accounting'].with_context({'active_ids': [mo.id]}))
+        wizard.save().confirm()
+        wip_empty_entries_2 = self.env['account.move'].search([('ref', 'ilike', 'WIP - ' + mo.name)])
+        self.assertEqual(len(wip_empty_entries_2), 2, "Should be 2 journal entries: 1 for the WIP accounting + 1 for their reversals")
+        self.assertEqual(wip_empty_entries_2[0].wip_production_count, 1, "WIP MOs should be linked to entries even if no 'done' work")
+        self.assertEqual(len(wip_empty_entries_2.line_ids), 6, "Should be 3 lines per journal entry: 1 for 'Component Value', 1 for '(WO) overhead', 1 for WIP")
+        self.assertRecordValues(wip_empty_entries_2.line_ids, [
+            {'account_id': self.default_sv_account_id,                                     'debit': 10.0,    'credit':  0.0},
+            {'account_id': self.env.company.account_production_wip_overhead_account_id.id, 'debit':  0.0,    'credit':  0.0},
+            {'account_id': self.env.company.account_production_wip_account_id.id,          'debit':  0.0,    'credit': 10.0},
+            {'account_id': self.default_sv_account_id,                                     'debit':  0.0,    'credit': 10.0},
+            {'account_id': self.env.company.account_production_wip_overhead_account_id.id, 'debit':  0.0,    'credit':  0.0},
+            {'account_id': self.env.company.account_production_wip_account_id.id,          'debit': 10.0,    'credit':  0.0},
+        ])
+        mo.workorder_ids.button_pending()
+        mo.workorder_ids._set_duration()
