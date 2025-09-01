@@ -1,0 +1,7 @@
+<?xml version="1.0"?>
+<template>
+    <t t-name="hr.ButtonNewContract">
+        <button class="btn btn-link p-0 o_field_widget" t-on-click="onClickNewContractBtn"
+                t-ref="datetime-picker-target-new-contract">New Contract</button>
+    </t>
+</template>
