@@ -264,8 +264,11 @@ test("Camera video stream stays in focus when on/off", async () => {
 });
 
 test("Create a direct message channel when clicking on start a meeting", async () => {
+    const pyEnv = await startServer();
+    const channelId = pyEnv["discuss.channel"].create({ name: "Slytherin" });
     await start();
-    await openDiscuss();
+    await openDiscuss(channelId);
+    await contains(".o-mail-Thread:contains('Welcome to #Slytherin!')");
     await click("button[title='New Meeting']");
     await contains(".o-mail-DiscussSidebarChannel", { text: "Mitchell Admin" });
     await contains(".o-discuss-Call");
@@ -331,10 +334,11 @@ test("'New Meeting' in mobile", async () => {
     const pyEnv = await startServer();
     const partnerId = pyEnv["res.partner"].create({ name: "Partner 2" });
     pyEnv["res.users"].create({ partner_id: partnerId });
-    pyEnv["discuss.channel"].create({ name: "Slytherin" });
+    const channelId = pyEnv["discuss.channel"].create({ name: "Slytherin" });
     await start();
-    await openDiscuss();
-    await contains("button.o-active", { text: "Notifications" });
+    await openDiscuss(channelId);
+    await contains(".o-mail-Thread:contains('Welcome to #Slytherin!')");
+    await contains("button[title*='Close Chat Window']");
     await click("button", { text: "Chats" });
     await click("button[title='New Meeting']");
     await click(".o-discuss-ChannelInvitation-selectable", { text: "Partner 2" });
