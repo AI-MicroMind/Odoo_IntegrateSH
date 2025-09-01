@@ -656,6 +656,7 @@ patch(PosOrder.prototype, {
                                 0.01
                             );
                             if (pointsPerUnit > 0) {
+                                debugger;
                                 splitPoints.push(
                                     ...Array.apply(null, Array(line.get_quantity())).map(() => {
                                         if (line._gift_barcode && line.get_quantity() == 1) {
@@ -663,9 +664,10 @@ patch(PosOrder.prototype, {
                                                 points: pointsPerUnit,
                                                 barcode: line._gift_barcode,
                                                 giftCardId: line._gift_card_id.id,
+                                                gift_code: line.gift_code,
                                             };
                                         }
-                                        return { points: pointsPerUnit };
+                                        return { points: pointsPerUnit, gift_code: line.gift_code };
                                     })
                                 );
                             }
