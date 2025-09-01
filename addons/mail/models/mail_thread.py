@@ -2957,15 +2957,15 @@ class MailThread(models.AbstractModel):
         current_ancestor = self.env['mail.message'].sudo()
         if parent_id:
             current_ancestor = MailMessage_sudo.search(
-                [('id', '=', parent_id), ('model', '=', self._name), ('res_id', '=', self.id)]
+                [('id', '=', parent_id), ('model', '=', self._name), ('res_id', '=', self.id)],
             )
         if self._mail_flat_thread and not current_ancestor:
             # parent_message searched in sudo for performance, only used for id.
             # Note that with sudo we will match message with internal subtypes.
             current_ancestor = MailMessage_sudo.search(
                 [('res_id', '=', self.id), ('model', '=', self._name), ('message_type', '!=', 'user_notification')],
-                order="id ASC", limit=1,
-            )
+            ).sorted(lambda msg: (msg.message_type in ('comment', 'email'), msg.date, msg.id), reverse=True)
+            current_ancestor = current_ancestor[:1]
         return current_ancestor.id
 
     def _message_compute_subject(self):
