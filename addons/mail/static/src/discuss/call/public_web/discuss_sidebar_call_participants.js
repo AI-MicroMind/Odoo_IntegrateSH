@@ -72,6 +72,13 @@ export class DiscussSidebarCallParticipants extends Component {
         return sessions[0];
     }
 
+    get attClasses() {
+        if (this.compact) {
+            return "justify-content-center bg-inherits";
+        }
+        return "";
+    }
+
     get sessions() {
         const sessions = [...this.props.thread.rtc_session_ids];
         return sessions.sort((s1, s2) => {

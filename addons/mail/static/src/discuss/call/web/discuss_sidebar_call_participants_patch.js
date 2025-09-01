@@ -11,6 +11,14 @@ patch(DiscussSidebarCallParticipants.prototype, {
             position: "right",
         });
     },
+    get attClasses() {
+        return [
+            super.attClasses,
+            this.session.persona.main_user_id && "o-active cursor-pointer rounded-4",
+        ]
+            .filter(Boolean)
+            .join(" ");
+    },
     onClickParticipant(ev, session) {
         if (!session.persona.main_user_id) {
             return;
