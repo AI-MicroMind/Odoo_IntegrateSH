@@ -1357,10 +1357,21 @@ test("Toggle star should update starred counter on all tabs", async () => {
     const env2 = await start({ asTab: true });
     await openDiscuss(channelId, { target: env1 });
     await openDiscuss(undefined, { target: env2 });
+<<<<<<< 26ddd19afb972156e7904d634edf7246452a6eb3
     await click(".o-mail-Message [title='Mark as Todo']", { target: env1 });
     await contains("button", {
         target: env2,
         text: "Starred messages",
+||||||| 4a960a5e99d34accf21b6e1065fceaddb363a6c4
+    await click(".o-mail-Message [title='Mark as Todo']", { target: env1 });
+    await contains("button", {
+        target: env2,
+        text: "Starred",
+=======
+    await click(`${env1.selector} .o-mail-Message [title='Mark as Todo']`);
+    await contains(`${env2.selector} button`, {
+        text: "Starred",
+>>>>>>> 23c186555688583df9fce2872660eebc83d2d545
         contains: [".badge", { text: "1" }],
     });
 });
