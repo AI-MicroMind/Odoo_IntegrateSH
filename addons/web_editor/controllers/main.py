@@ -78,26 +78,16 @@ class Web_Editor(http.Controller):
         """
         # For custom icons, use the corresponding custom font
         if icon.isdigit():
-            if int(icon) == 57467:
-                font = "/web/static/fonts/tiktok_only.woff"
+            if int(icon) == 59419:
+                font = "/web/static/lib/odoo_ui_icons/fonts/odoo_ui_icons.woff"
             elif int(icon) == 61593:  # F099
-                icon = "59392"  # E800
-                font = "/web/static/fonts/twitter_x_only.woff"
+                icon = "59418"  # E81A
+                font = "/web/static/lib/odoo_ui_icons/fonts/odoo_ui_icons.woff"
             elif int(icon) == 61569:  # F081
-                icon = "59395"  # E803
-                font = "/web/static/fonts/twitter_x_only.woff"
-            elif int(icon) == 59651:
-                font = "/web/static/fonts/bluesky_only.woff"
-            elif int(icon) == 59648:
-                font = "/web/static/fonts/discord_only.woff"
-            elif int(icon) == 59649:
-                font = "/web/static/fonts/google_play_only.woff"
-            elif int(icon) == 59652:
-                font = "/web/static/fonts/kickstarter_only.woff"
-            elif int(icon) == 59650:
-                font = "/web/static/fonts/strava_only.woff"
-            elif int(icon) == 59653:
-                font = "/web/static/fonts/threads_only.woff"
+                icon = "59464"  # E848
+                font = "/web/static/lib/odoo_ui_icons/fonts/odoo_ui_icons.woff"
+            elif int(icon) == 59420 or int(icon) == 59409 or int(icon) == 59421 or int(icon) == 59417 or int(icon) == 59407 or int(icon) == 59416:
+                font = "/web/static/lib/odoo_ui_icons/fonts/odoo_ui_icons.woff"
 
         size = max(width, height, 1) if width else size
         width = width or size
