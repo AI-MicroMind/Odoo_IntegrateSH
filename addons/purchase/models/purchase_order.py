@@ -1119,10 +1119,9 @@ class PurchaseOrder(models.Model):
 
     def action_add_from_catalog(self):
         res = super().action_add_from_catalog()
-        if res['context'].get('product_catalog_order_model') == 'purchase.order':
-            kanban_view_id = self.env.ref('purchase.product_view_kanban_catalog_purchase_only').id
-            res['views'][0] = (kanban_view_id, 'kanban')
-            res['search_view_id'] = [self.env.ref('purchase.product_view_search_catalog').id, 'search']
+        kanban_view_id = self.env.ref('purchase.product_view_kanban_catalog_purchase_only').id
+        res['views'][0] = (kanban_view_id, 'kanban')
+        res['search_view_id'] = [self.env.ref('purchase.product_view_search_catalog').id, 'search']
         res['context']['partner_id'] = self.partner_id.id
         return res
 

@@ -1334,9 +1334,8 @@ class SaleOrder(models.Model):
 
     def action_add_from_catalog(self):
         res = super().action_add_from_catalog()
-        if res['context'].get('product_catalog_order_model') == 'sale.order':
-            kanban_view_id = self.env.ref('sale.product_view_kanban_catalog').id
-            res['views'][0] = (kanban_view_id, 'kanban')
+        kanban_view_id = self.env.ref('sale.product_view_kanban_catalog').id
+        res['views'][0] = (kanban_view_id, 'kanban')
         return res
 
     def _get_action_add_from_catalog_extra_context(self):

@@ -2675,10 +2675,9 @@ class AccountMove(models.Model):
     # -------------------------------------------------------------------------
     def action_add_from_catalog(self):
         res = super().action_add_from_catalog()
-        if res['context'].get('product_catalog_order_model') == 'account.move':
-            kanban_view_id = self.env.ref('account.product_view_kanban_catalog').id
-            res['views'][0] = (kanban_view_id, 'kanban')
-            res['search_view_id'] = [self.env.ref('account.product_view_search_catalog').id, 'search']
+        kanban_view_id = self.env.ref('account.product_view_kanban_catalog').id
+        res['views'][0] = (kanban_view_id, 'kanban')
+        res['search_view_id'] = [self.env.ref('account.product_view_search_catalog').id, 'search']
         return res
 
     def _get_action_add_from_catalog_extra_context(self):
