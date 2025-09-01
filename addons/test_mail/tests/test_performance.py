@@ -954,6 +954,7 @@ class TestMailAPIPerformance(BaseMailPerformance):
         new_partner = self.env['res.partner'].search([('email_normalized', '=', 'only.email.1@test.example.com')])
         self.assertEqual(len(new_partner), 1)
         self.assertDictEqual(recipients[0], {
+            'display_name': new_partner.display_name,
             'email': 'only.email.1@test.example.com',
             'name': 'only.email.1@test.example.com',
             'partner_id': new_partner.id,
@@ -1542,10 +1543,12 @@ class TestMessageToStorePerformance(BaseMailPerformance):
                             ),
                             "res.partner": self._filter_partners_fields(
                                 {
+                                    "displayName": "Paulette Testouille",
                                     "id": self.user_test_inbox.partner_id.id,
                                     "name": "Paulette Testouille",
                                 },
                                 {
+                                    "displayName": "Jeannette Testouille",
                                     "id": self.user_test_inbox_2.partner_id.id,
                                     "name": "Jeannette Testouille",
                                 },
@@ -1650,10 +1653,12 @@ class TestMessageToStorePerformance(BaseMailPerformance):
                             ),
                             "res.partner": self._filter_partners_fields(
                                 {
+                                    "displayName": "Paulette Testouille",
                                     "id": self.user_test_inbox.partner_id.id,
                                     "name": "Paulette Testouille",
                                 },
                                 {
+                                    "displayName": "Jeannette Testouille",
                                     "id": self.user_test_inbox_2.partner_id.id,
                                     "name": "Jeannette Testouille",
                                 },
