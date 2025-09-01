@@ -270,3 +270,27 @@ class TestMrpReplenish(TestMrpCommon):
             self.assertEqual(form.qty_to_order, 0)
         self.assertEqual(form.qty_to_order, 8)
         self.assertEqual(orderpoint.qty_to_order, 8)
+
+    def test_manuf_lead_time_without_bom(self):
+        """
+        Test that the manufacturing lead time is correctly applied to a product
+        without a Bill of Materials (BoM).
+        """
+        self.env.company.write({'manufacturing_lead': 3.0})
+        route_manufacture = self.warehouse_1.manufacture_pull_id.route_id
+        route_manufacture.supplied_wh_id = self.warehouse_1
+        route_manufacture.supplier_wh_id = self.warehouse_1
+        product_1 = self.env['product.product'].create({
+            'name': 'test',
+            'is_storable': True,
+            'route_ids': [(6, 0, [route_manufacture.id])]
+        })
+        rr = self.env['stock.warehouse.orderpoint'].create({
+            'name': 'test',
+            'location_id': self.warehouse_1.lot_stock_id.id,
+            'product_id': product_1.id,
+            'product_min_qty': 0,
+            'product_max_qty': 5,
+        })
+        info = self.env['stock.replenishment.info'].create({'orderpoint_id': rr.id})
+        self.assertEqual(info.wh_replenishment_option_ids.lead_time, "3.0 days")
