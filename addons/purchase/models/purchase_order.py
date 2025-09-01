@@ -453,6 +453,11 @@ class PurchaseOrder(models.Model):
         """
         self.order_line._compute_tax_id()
 
+    @api.onchange('order_line')
+    def _onchange_order_line(self):
+        self.order_line.invalidate_recordset(['parent_id'])
+        self.env.add_to_compute(self.order_line._fields['parent_id'], self.order_line)
+
     # ------------------------------------------------------------
     # MAIL.THREAD
     # ------------------------------------------------------------
@@ -1151,7 +1156,7 @@ class PurchaseOrder(models.Model):
             if (
                 line.display_type
                 or line.product_id.id not in product_ids
-                or line.section_line_id.id != selected_section_id
+                or line.get_parent_section_line().id != selected_section_id
             ):
                 continue
             grouped_lines[line.product_id] |= line
@@ -1273,7 +1278,9 @@ class PurchaseOrder(models.Model):
         self.ensure_one()
         pol = self.order_line.filtered_domain([
             ('product_id', '=', product_id),
-            ('section_line_id', '=', selected_section_id),
+            '|',
+            ('id', 'child_of', selected_section_id),
+            ('parent_id', '=', False),
         ])
         if pol:
             if quantity != 0:
