@@ -36,14 +36,14 @@
     }
 
     &.o-chatWindow .o-mail-Composer-mainActions {
-        margin-top: map-get($spacers, 1) / 4;
+        margin-top: map-get($spacers, 1) / 2;
     }
 
     &:not(.o-focused) {
         .o-mail-Composer-input::placeholder {
             opacity: 50%;
         }
-        .o-mail-Composer-mainActions button:not(.active):not(:disabled) {
+        .o-mail-Composer-mainActions button:not(.active) {
             opacity: 50%;
         }
     }
