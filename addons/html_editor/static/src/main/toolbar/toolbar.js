@@ -87,7 +87,11 @@ export function composeToolbarButton(userCommand, toolbarItem) {
         isAvailable: (selection) =>
             [userCommand.isAvailable, toolbarItem.isAvailable]
                 .filter(Boolean)
-                .every((predicate) => predicate(selection)),
+                .every((predicate) => {
+                    console.log("heyy");
+                    return predicate(selection);
+                }),
+
         description: description instanceof Function ? description : () => description,
     };
 }
