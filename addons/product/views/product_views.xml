@@ -700,7 +700,7 @@ action = {
                 <!-- Filter -->
                 <filter string="Favorites" name="favorites" domain="[('is_favorite', '=', True)]"/>
                 <separator/>
-                <filter string="Services" name="services" domain="[('type', '=', 'service')]"/>
+                <filter string="Services" name="services" domain="[('type', '=', 'service')]" invisible="context.get('from_mo_catalog')"/>
                 <filter string="Goods"
                         name="goods"
                         domain="[('type', '=', 'consu')]"/>
