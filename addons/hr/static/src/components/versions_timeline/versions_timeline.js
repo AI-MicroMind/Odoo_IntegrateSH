@@ -5,6 +5,7 @@ import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { getFieldDomain, useRecordObserver } from "@web/model/relational_model/utils";
 import { statusBarField, StatusBarField } from "@web/views/fields/statusbar/statusbar_field";
+import { serializeDate } from "@web/core/l10n/dates";
 
 export class VersionsTimeline extends StatusBarField {
     static template = "hr.VersionsTimeline";
@@ -38,17 +39,15 @@ export class VersionsTimeline extends StatusBarField {
             });
         }
 
-        const pickerProps = {
-            type: "date",
-        };
-
         this.dateTimePicker = useDateTimePicker({
             target: `datetime-picker-target-version`,
             onApply: (date) => {
-                if (date) this.createVersion(date);
+                if (date) {
+                    this.createVersion(serializeDate(date));
+                }
             },
             get pickerProps() {
-                return pickerProps;
+                return { type: "date" };
             },
         });
     }
@@ -59,7 +58,6 @@ export class VersionsTimeline extends StatusBarField {
             { date_version: date },
         ]);
 
-        // TODO: why chat button and org chart button disappear
         const { record } = this.props;
         await record.save();
         await this.props.record.model.load({

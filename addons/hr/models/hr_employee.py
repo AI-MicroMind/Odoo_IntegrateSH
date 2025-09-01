@@ -467,8 +467,90 @@ class HrEmployee(models.Model):
         new_version = version_to_copy.sudo().copy(values)
         return new_version.sudo(False)
 
+    def create_contract(self, date):
+        self.ensure_one()
+        if date and isinstance(date, str):
+            date = fields.Date.to_date(date)
+
+        contracts = self._get_contract_versions(date)[self.id]
+        version_same_date = self.version_ids.filtered(lambda v: v.date_version == date)
+        future_contract_date_start = min((d for d in list(contracts.keys()) if d > date), default=False)
+        new_contract_date_end = future_contract_date_start + relativedelta(days=-1) if future_contract_date_start else False
+
+        for contract_date_start, versions in contracts.items():
+            versions_before = versions.filtered(lambda v: v.date_version < date)
+            versions_after = versions.filtered(lambda v: v.date_version > date)
+            previous_contract_date_start = contract_date_start
+            new_contract = False
+
+            if contract_date_start == date:
+                new_contract = version_same_date or versions_before[-1]
+            elif version_same_date and version_same_date.contract_date_start == contract_date_start:
+                versions.write({'contract_date_end': False, 'contract_date_start': False})
+                (versions_after + version_same_date).write({
+                    'contract_date_start': date,
+                    'contract_date_end': new_contract_date_end
+                })
+                new_contract = version_same_date
+            elif versions.contract_date_start <= date <= versions.contract_date_end:
+                versions.write({'contract_date_end': date + relativedelta(days=-1)})
+                return self.create_version({
+                    'date_version': date,
+                    'contract_date_start': date,
+                    'contract_date_end': new_contract_date_end
+                })
+
+            if new_contract:
+                versions_before.write({
+                    'contract_date_start': previous_contract_date_start,
+                    'contract_date_end': date + relativedelta(days=-1)
+                })
+                return new_contract
+
+        if version_same_date:
+            version_same_date.write({
+                'contract_date_start': date,
+                'contract_date_end': new_contract_date_end
+            })
+            return version_same_date
+        return self.create_version({'date_version': date, 'contract_date_start': date})
+
+    def get_new_contract_confirmation_message(self, date):
+        self.ensure_one()
+        if date and isinstance(date, str):
+            date = fields.Date.to_date(date)
+
+        contracts = self._get_contract_versions(date)[self.id]
+        version_same_date = self.version_ids.filtered(lambda v: v.date_version == date)
+
+        for contract_date_start, versions in contracts.items():
+            versions_before = versions.filtered(lambda v: v.date_version < date)
+            versions_after = versions.filtered(lambda v: v.date_version > date)
+            previous_contract_date_start = contract_date_start
+
+            if contract_date_start == date:
+                return ''
+
+            if version_same_date and version_same_date.contract_date_start == contract_date_start:
+                return version_same_date
+
+        if version_same_date:
+            return version_same_date
+
     def _is_in_contract(self, date):
         return self._get_version(date)._is_in_contract(date)
+
+    def get_formatted_contracts(self, fieldnames=None, date_start=None, date_end=None, domain=None):
+        if fieldnames is None:
+            fieldnames = []
+        if date_start and isinstance(date_start, str):
+            date_start = fields.Date.to_date(date_start)
+        if date_end and isinstance(date_end, str):
+            date_end = fields.Date.to_date(date_end)
+        return {
+            employee: [version.read(fieldnames + ['id']) for version in versions_by_contract.values()]
+            for employee, versions_by_contract in self._get_contract_versions(date_start, date_end, domain).items()
+        }
 
     def _get_contracts(self, date_start=None, date_end=None, use_latest_version=True, domain=None):
         """
