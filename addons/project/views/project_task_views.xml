@@ -330,8 +330,6 @@
                     <field name="closed_depend_on_count" invisible="1"/>
                     <field name="html_field_history_metadata" invisible="1"/>
                     <header>
-                        <button class="btn-primary" name="action_generate_task_template" type="object"
-                            string="Save as Template" invisible="task_template_id or not project_id"/>
                         <field name="stage_id" widget="statusbar_duration" options="{'clickable': '1', 'fold_field': 'fold'}" invisible="not project_id and not stage_id"/>
                         <field name="state" widget="statusbar" options="{'clickable': '1', 'fold_field': 'fold'}" invisible="1"/>
                         <field name="personal_stage_type_id" widget="statusbar" options="{'clickable': '1', 'fold_field': 'fold'}" invisible="project_id" domain="[('user_id', '=', uid)]" string="Personal Stage"/>
@@ -581,6 +579,15 @@
             <field name="target">new</field>
             <field name="binding_model_id" ref="model_project_task"/>
             <field name="binding_view_types">form</field>
+        </record>
+
+        <record id="model_project_task_action_save_as_temlate" model="ir.actions.server">
+            <field name="name">Saved as template</field>
+            <field name="model_id" ref="project.model_project_task"/>
+            <field name="binding_model_id" ref="project.model_project_task"/>
+            <field name="binding_view_types">form</field>
+            <field name="state">code</field>
+            <field name="code">action = record.action_generate_task_template()</field>
         </record>
 
         <record id="quick_create_task_form" model="ir.ui.view">

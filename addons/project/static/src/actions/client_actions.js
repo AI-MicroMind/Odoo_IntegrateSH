@@ -39,6 +39,9 @@ export function showTemplateUndoNotification(
                         env.services.action.doAction(res);
                     } else if (undoMethod === "unlink") {
                         if (model === 'project.task.template') {
+                            env.services.notification.add(_t('Removed from templates'), {
+                                type: "success",
+                            });
                             env.services.action.doAction({
                                 type: "ir.actions.client",
                                 tag: "soft_reload",

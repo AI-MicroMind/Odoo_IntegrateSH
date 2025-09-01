@@ -165,7 +165,8 @@
                         <field name="name" options="{'line_breaks': False}" widget="text" string="Task Template"
                             class="o_task_name text-truncate w-md-75 w-100 pe-2" placeholder="Task Template Title..."/>
                     </h1>
-                    <div class="d-flex justify-content-start align-items-center w-100 w-md-50 w-lg-25 me-4" invisible="not active">
+                    <div class="d-flex justify-content-start align-items-center w-100 w-md-50 w-lg-25"
+                        invisible="not active" style="margin-right: 96px">
                         <field name="priority" class="h3 pe-2" widget="priority_switch"/>
                         <field name="state" widget="project_task_state_selection" class="o_task_state_widget" />
                     </div>
@@ -329,7 +330,7 @@
         <field name="arch" type="xml">
             <form class="o_form_project_tasks">
                 <group>
-                    <field name="display_name" string= "Task Template Title" placeholder="e.g. Send qqInvitations" required="1"/>
+                    <field name="display_name" string= "Task Template Title" placeholder="e.g. Send Invitations" required="1"/>
                     <field name="project_id"
                            widget="project"
                            invisible="context.get('default_project_id', False)"
