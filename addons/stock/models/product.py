@@ -630,9 +630,14 @@ class Product(models.Model):
     def _get_dates_info(self, date, location, route_ids=False):
         rules = self._get_rules_from_location(location, route_ids=route_ids)
         delays, _ = rules.with_context(bypass_delay_description=True)._get_lead_days(self)
+        date_planned = date
+        date_order = date
+        if not (self.env.context.get('exclude_inter_wh_process') and rules[0].location_src_id.usage == 'transit'):
+            date_planned -= relativedelta(days=delays['security_lead_days'])
+            date_order -= relativedelta(days=delays['security_lead_days'] + delays['purchase_delay'])
         return {
-            'date_planned': date - relativedelta(days=delays['security_lead_days']),
-            'date_order': date - relativedelta(days=delays['security_lead_days'] + delays['purchase_delay']),
+            'date_planned': date_planned,
+            'date_order': date_order,
         }
 
     def _get_only_qty_available(self):
