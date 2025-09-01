@@ -1,6 +1,6 @@
 # Part of Odoo. See LICENSE file for full copyright and licensing details.
 
-from odoo import api, fields, models, _
+from odoo import api, fields, models, _, tools
 from odoo.addons.mail.tools.discuss import Store
 from odoo.tools import email_normalize, email_split, html2plaintext, plaintext2html
 
@@ -181,7 +181,7 @@ class DiscussChannel(models.Model):
                 parts.append(Markup("<br/>"))
             if message.author_id == chatbot_op:
                 parts.append(Markup("<strong>%s</strong><br/>") % html2plaintext(message.body))
-            else:
+            elif not tools.is_html_empty(message.body):
                 parts.append(Markup("%s<br/>") % html2plaintext(message.body))
             last_msg_from_chatbot = message.author_id == chatbot_op
         return Markup("").join(parts)
