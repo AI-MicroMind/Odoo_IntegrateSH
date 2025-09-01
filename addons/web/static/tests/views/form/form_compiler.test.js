@@ -340,7 +340,6 @@ test("properly compile settings", () => {
                 <Setting info="\`\`"
                         title="\`\`"
                         help="\`this is bar\`"
-                        nostring="false"
                         companyDependent="true"
                         documentation="\`/applications/technical/web/settings/this_is_a_test.html\`"
                         record="__comp__.props.record"

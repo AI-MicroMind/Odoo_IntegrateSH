@@ -24,7 +24,6 @@
                         id="website_creation_settings"
                         class="bg-secondary" 
                         type="header"
-                        noString="1"
                     >
                         <field name="website_id" options="{'no_open': True, 'no_create': True}" title="Settings on this page will apply to this website"/>
                         <button
