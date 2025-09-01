@@ -13,3 +13,8 @@ class ResPartner(models.Model):
             vat_country, vat_number = self._split_vat(partner.vat)
             if vat_country in ('DK', '') and self._check_vat_number('DK', vat_number):
                 partner.company_registry = vat_number
+
+    def _get_company_registry_labels(self):
+        labels = super()._get_company_registry_labels()
+        labels['DK'] = 'CVR'
+        return labels
