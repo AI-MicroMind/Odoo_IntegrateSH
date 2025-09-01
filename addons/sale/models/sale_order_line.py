@@ -1502,20 +1502,6 @@ class SaleOrderLine(models.Model):
         section_lines = self.order_id.order_line.filtered(self._is_line_in_section)
         return sum(section_lines.mapped(totals_field))
 
-    def _has_taxes(self):
-        """Check if a line has taxes or not. For (sub)sections, check if any child line has taxes."""
-        self.ensure_one()
-        return bool(
-            self.tax_ids
-            or (self.display_type and any(line._has_taxes() for line in self.child_ids)),
-        )
-
-    def get_parent_section_line(self):
-        if not self.display_type and self.parent_id.display_type == 'line_subsection':
-            return self.parent_id.parent_id
-
-        return self.parent_id
-
     #=== CORE METHODS OVERRIDES ===#
 
     def _get_partner_display(self):
